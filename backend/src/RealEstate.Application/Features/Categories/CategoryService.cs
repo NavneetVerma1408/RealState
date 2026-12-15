@@ -10,6 +10,7 @@ namespace RealEstate.Application.Features.Categories;
 public interface ICategoryService
 {
     Task<IReadOnlyList<PublicCategoryDto>> GetPublicTreeAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PublicCategoryDto>> GetHomeAsync(CancellationToken cancellationToken = default);
     Task<PublicCategoryDto?> GetPublicBySlugAsync(string slug, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<CategoryDto>> GetAllAsync(CancellationToken cancellationToken = default);
@@ -30,6 +31,26 @@ public class CategoryService(IApplicationDbContext db) : ICategoryService
             .Where(c => c.ParentId is null)
             .Select(c => ToPublicNode(c, categories, counts))
             .ToList();
+    }
+
+    /// <summary>
+    /// Flat list for the home page: active categories flagged ShowOnHome (a sub-category only while
+    /// its parent is active), in tree order. Each node's count includes its sub-categories.
+    /// </summary>
+    public async Task<IReadOnlyList<PublicCategoryDto>> GetHomeAsync(CancellationToken cancellationToken = default)
+    {
+        var (categories, counts) = await LoadActiveWithCountsAsync(cancellationToken);
+        var result = new List<PublicCategoryDto>();
+
+        foreach (var parent in categories.Where(c => c.ParentId is null))
+        {
+            var node = ToPublicNode(parent, categories, counts);
+            if (parent.ShowOnHome) result.Add(node with { Children = [] });
+
+            var shownChildIds = categories.Where(c => c.ParentId == parent.Id && c.ShowOnHome).Select(c => c.Id).ToHashSet();
+            result.AddRange(node.Children.Where(c => shownChildIds.Contains(c.Id)));
+        }
+        return result;
     }
 
     public async Task<PublicCategoryDto?> GetPublicBySlugAsync(string slug, CancellationToken cancellationToken = default)
@@ -155,12 +176,13 @@ public class CategoryService(IApplicationDbContext db) : ICategoryService
         category.ImageUrl = TextHelper.NullIfBlank(request.ImageUrl);
         category.DisplayOrder = request.DisplayOrder;
         category.IsActive = request.IsActive;
+        category.ShowOnHome = request.ShowOnHome;
         category.ParentId = request.ParentId;
     }
 
     private static IQueryable<CategoryDto> ProjectToDto(IQueryable<Category> query) =>
         query.AsNoTracking().Select(c => new CategoryDto(
-            c.Id, c.Name, c.Slug, c.Description, c.ImageUrl, c.DisplayOrder, c.IsActive,
+            c.Id, c.Name, c.Slug, c.Description, c.ImageUrl, c.DisplayOrder, c.IsActive, c.ShowOnHome,
             c.ParentId, c.Parent != null ? c.Parent.Name : null,
             c.Children.Count, c.Properties.Count, c.CreatedAt, c.UpdatedAt));
 }

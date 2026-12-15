@@ -54,7 +54,7 @@ dotnet run --project src/RealEstate.Api
 ```
 
 In **Development** the API automatically applies migrations and seeds:
-categories, amenities, website settings and the first admin user.
+categories, amenities, budget ranges, website settings (missing keys are added on every start) and the first admin user.
 
 - Swagger: http://localhost:5080/swagger
 - Health:  http://localhost:5080/health
@@ -64,7 +64,7 @@ Connection string, JWT key and seed admin live in `src/RealEstate.Api/appsetting
 For production, supply them via environment variables or a secret store, e.g.
 `ConnectionStrings__DefaultConnection`, `Jwt__Key` (≥ 32 chars), `Cors__AllowedOrigins__0`.
 
-### 2. Frontend (http://localhost:4200)
+### 2. Frontend (http://localhost:4080)
 
 ```bash
 cd frontend
@@ -122,6 +122,14 @@ To be implemented in the feature services: hide `Sold` properties from the defau
 | Categories | `GET api/categories` (tree + counts), `GET api/categories/{slug}` | CRUD `categories` |
 | Locations | `GET api/locations/states`, `GET api/locations/cities?stateId=`, `GET api/locations/cities/{id}/localities`, `GET api/locations/popular` | CRUD `states`; paged CRUD `cities?stateId=&search=`, `localities?cityId=&search=` |
 | Amenities | `GET api/amenities` | CRUD `amenities` |
+| Home page | `GET api/home` (settings, stats, home categories, search options, featured, latest, popular locations in one call) | — |
+| Settings | `GET api/settings` (key → value) | `GET` / `PUT settings` (`{ values: { key: value } }`) |
+| Budget ranges | `GET api/budget-ranges` | CRUD `budget-ranges` |
+| Properties | `GET api/properties?q=&category=&city=&locality=&minPrice=&maxPrice=&bhk=&status=&sort=&page=` (Sold hidden unless `status=Sold`); `GET api/properties/{slug}` (details, images, amenities, similar; counts a view; 404 when unpublished); `GET api/search-options` (category tree, cities, budget ranges for the listing filters) | Paged CRUD `properties` (soft delete); `PUT properties/{id}/featured`, `PUT properties/featured/order` |
+| Property images | — | `POST properties/{id}/images` (multipart `files`, `imageType`), `PUT …/images/{imageId}`, `PUT …/images/{imageId}/cover`, `PUT …/images/order`, `DELETE …/images/{imageId}` |
+| Enquiries | `POST api/enquiries` (`General` / `SiteVisit` / `CallBack`; customer matched on phone or created; rate limited to 10 per 10 min per IP; honeypot field `website`) | — |
+| Uploads | — | `POST uploads` (multipart `file`, `folder` = categories / cities / site) → `{ url }` |
+| Dropdowns | — | `GET cities/options`, `GET localities/options?cityId=` |
 
 Errors are ProblemDetails: 400 validation, 404 not found, 409 conflict (duplicate slug or name, or a record still in use).
 Lookups in use by properties (soft-deleted ones included) cannot be deleted: deactivate them instead.
@@ -130,8 +138,10 @@ Public property counts include only published properties that are not sold.
 ## Next steps
 
 1. ~~Lookups API: categories, states/cities/localities, amenities (public GET + admin CRUD).~~ Done.
-2. Properties API: public search (filters, sort, pagination, exclude Sold) + admin CRUD.
-3. Image upload API (`IFileStorageService`), cover selection, reordering.
-4. Enquiry + contact APIs; customer upsert by phone.
-5. Dashboard stats, reports, website settings API.
-6. Replace page placeholders in Angular with real components.
+2. ~~Properties API: public search (filters, sort, pagination, exclude Sold) + admin CRUD.~~ Done.
+3. ~~Image upload API (`IFileStorageService`), cover selection, reordering.~~ Done.
+4. ~~Website settings API; home page and its admin pages (categories, locations, budget ranges,
+   properties, featured, settings).~~ Done.
+5. ~~Public property list (`/properties`, `/properties/{category}`) and property detail (`/property/{slug}`) pages.~~ Done.
+6. ~~Enquiry API; customer upsert by phone.~~ Done. Contact-us API still to do.
+7. Admin pages for enquiries and customers (enquiries are already being saved), amenities; dashboard stats, reports.

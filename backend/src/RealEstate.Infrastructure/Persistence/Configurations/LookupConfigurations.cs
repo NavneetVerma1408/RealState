@@ -67,6 +67,16 @@ public class LocalityConfiguration : IEntityTypeConfiguration<Locality>
     }
 }
 
+public class BudgetRangeConfiguration : IEntityTypeConfiguration<BudgetRange>
+{
+    public void Configure(EntityTypeBuilder<BudgetRange> builder)
+    {
+        builder.Property(b => b.Label).HasMaxLength(100).IsRequired();
+        builder.Property(b => b.MinPrice).HasPrecision(18, 2);
+        builder.Property(b => b.MaxPrice).HasPrecision(18, 2);
+    }
+}
+
 public class SiteSettingConfiguration : IEntityTypeConfiguration<SiteSetting>
 {
     public void Configure(EntityTypeBuilder<SiteSetting> builder)

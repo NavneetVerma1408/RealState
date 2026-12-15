@@ -497,3 +497,50 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215043008_HomePageContent'
+)
+BEGIN
+    ALTER TABLE [Categories] ADD [ShowOnHome] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215043008_HomePageContent'
+)
+BEGIN
+    UPDATE [Categories] SET [ShowOnHome] = 1 WHERE [Id] NOT IN (SELECT [ParentId] FROM [Categories] WHERE [ParentId] IS NOT NULL);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215043008_HomePageContent'
+)
+BEGIN
+    CREATE TABLE [BudgetRanges] (
+        [Id] int NOT NULL IDENTITY,
+        [Label] nvarchar(100) NOT NULL,
+        [MinPrice] decimal(18,2) NULL,
+        [MaxPrice] decimal(18,2) NULL,
+        [DisplayOrder] int NOT NULL,
+        [IsActive] bit NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NULL,
+        CONSTRAINT [PK_BudgetRanges] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261215043008_HomePageContent'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261215043008_HomePageContent', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

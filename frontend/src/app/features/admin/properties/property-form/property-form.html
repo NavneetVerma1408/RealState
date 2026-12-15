@@ -1,0 +1,259 @@
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <div>
+    <a routerLink="/admin/properties" class="text-sm text-slate-500 hover:text-brand-700">← Properties</a>
+    <h1 class="text-2xl font-semibold text-slate-900">
+      {{ isEdit() ? 'Edit property' : 'Add property' }}
+      @if (property(); as p) {
+        <span class="ml-2 align-middle text-base font-normal text-slate-500">{{ p.propertyCode }}</span>
+      }
+    </h1>
+  </div>
+  @if (property(); as p) {
+    <a [href]="'/property/' + p.slug" target="_blank" rel="noopener" class="btn-outline">View on website</a>
+  }
+</div>
+
+@if (loading()) {
+  <p class="mt-8 text-slate-500">Loading…</p>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()" class="mt-6 space-y-6" novalidate>
+    @if (error()) {
+      <p class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ error() }}</p>
+    }
+    @if (saved()) {
+      <p class="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700" role="status">{{ saved() }}</p>
+    }
+
+    <!-- Basic details -->
+    <section class="card space-y-4 p-6">
+      <h2 class="font-semibold text-slate-900">Basic details</h2>
+      <div>
+        <label class="form-label" for="f-title">Title *</label>
+        <input id="f-title" class="form-input" formControlName="title" placeholder="e.g. 3 BHK Apartment with garden view" [class.border-red-400]="isInvalid('title')" />
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="form-label" for="f-category">Property type *</label>
+          <app-select inputId="f-category" formControlName="categoryId" placeholder="Select a type" [options]="categoryOptions()" [invalid]="isInvalid('categoryId')" />
+        </div>
+        <div>
+          <label class="form-label" for="f-code">Property code</label>
+          <input id="f-code" class="form-input uppercase" formControlName="propertyCode" placeholder="Generated automatically (e.g. RE1001)" />
+        </div>
+      </div>
+      <div>
+        <label class="form-label" for="f-desc">Description</label>
+        <textarea id="f-desc" rows="5" class="form-input" formControlName="description"></textarea>
+      </div>
+    </section>
+
+    <!-- Price & visibility -->
+    <section class="card space-y-4 p-6">
+      <h2 class="font-semibold text-slate-900">Price &amp; availability</h2>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label class="form-label" for="f-price">Price (₹) *</label>
+          <input id="f-price" type="number" min="1" class="form-input" formControlName="price" [class.border-red-400]="isInvalid('price')" />
+          @if (form.controls.price.value; as price) {
+            <p class="mt-1 text-xs text-slate-500">{{ price | price }}</p>
+          }
+        </div>
+        <div>
+          <label class="form-label" for="f-status">Status</label>
+          <app-select inputId="f-status" formControlName="status" [options]="statuses" />
+        </div>
+        <label class="flex items-center gap-2 pt-6 text-sm">
+          <input type="checkbox" formControlName="isNegotiable" class="size-4 accent-brand-600" /> Price negotiable
+        </label>
+      </div>
+      <div class="flex flex-wrap gap-6">
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" formControlName="isPublished" class="size-4 accent-brand-600" /> Published (visible on the website)
+        </label>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" formControlName="isFeatured" class="size-4 accent-brand-600" /> Featured on the home page
+        </label>
+      </div>
+    </section>
+
+    <!-- Location -->
+    <section class="card space-y-4 p-6">
+      <h2 class="font-semibold text-slate-900">Location</h2>
+      @if (!cities().length) {
+        <p class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          No cities yet. <a routerLink="/admin/locations" class="font-medium underline">Add states, cities and localities</a> first.
+        </p>
+      }
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="form-label" for="f-city">City *</label>
+          <app-select inputId="f-city" formControlName="cityId" placeholder="Select a city" [options]="cityOptions()" [invalid]="isInvalid('cityId')" />
+        </div>
+        <div>
+          <label class="form-label" for="f-locality">Locality *</label>
+          <app-select
+            inputId="f-locality"
+            formControlName="localityId"
+            [placeholder]="form.controls.cityId.value ? 'Select a locality' : 'Select a city first'"
+            [options]="localityOptions()"
+            [invalid]="isInvalid('localityId')"
+          />
+          @if (form.controls.cityId.value && !localities().length) {
+            <p class="mt-1 text-xs text-slate-500">This city has no localities yet: add them under Locations.</p>
+          }
+        </div>
+      </div>
+      <div>
+        <label class="form-label" for="f-address">Address</label>
+        <input id="f-address" class="form-input" formControlName="address" />
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="form-label" for="f-lat">Latitude</label>
+          <input id="f-lat" type="number" step="any" class="form-input" formControlName="latitude" placeholder="e.g. 18.5590" />
+        </div>
+        <div>
+          <label class="form-label" for="f-lng">Longitude</label>
+          <input id="f-lng" type="number" step="any" class="form-input" formControlName="longitude" placeholder="e.g. 73.7868" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Specifications & area -->
+    <section class="card space-y-4 p-6">
+      <h2 class="font-semibold text-slate-900">Specifications &amp; area</h2>
+      <div class="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div>
+          <label class="form-label" for="f-bhk">BHK</label>
+          <input id="f-bhk" type="number" min="0" class="form-input" formControlName="bhk" />
+        </div>
+        <div>
+          <label class="form-label" for="f-bath">Bathrooms</label>
+          <input id="f-bath" type="number" min="0" class="form-input" formControlName="bathrooms" />
+        </div>
+        <div>
+          <label class="form-label" for="f-balc">Balconies</label>
+          <input id="f-balc" type="number" min="0" class="form-input" formControlName="balconies" />
+        </div>
+        <div>
+          <label class="form-label" for="f-floor">Floor</label>
+          <input id="f-floor" type="number" class="form-input" formControlName="floorNumber" />
+        </div>
+        <div>
+          <label class="form-label" for="f-floors">Total floors</label>
+          <input id="f-floors" type="number" min="0" class="form-input" formControlName="totalFloors" />
+        </div>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-4">
+        <div>
+          <label class="form-label" for="f-carpet">Carpet area</label>
+          <input id="f-carpet" type="number" min="0" step="any" class="form-input" formControlName="carpetArea" />
+        </div>
+        <div>
+          <label class="form-label" for="f-built">Built-up area</label>
+          <input id="f-built" type="number" min="0" step="any" class="form-input" formControlName="builtUpArea" />
+        </div>
+        <div>
+          <label class="form-label" for="f-plot">Plot area</label>
+          <input id="f-plot" type="number" min="0" step="any" class="form-input" formControlName="plotArea" />
+        </div>
+        <div>
+          <label class="form-label" for="f-unit">Area unit</label>
+          <app-select inputId="f-unit" formControlName="areaUnit" [options]="areaUnits" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Features & amenities -->
+    <section class="card space-y-4 p-6">
+      <h2 class="font-semibold text-slate-900">Features &amp; amenities</h2>
+      <div class="grid gap-4 sm:grid-cols-4">
+        <div>
+          <label class="form-label" for="f-furn">Furnishing</label>
+          <app-select inputId="f-furn" formControlName="furnishing" emptyLabel="Not specified" [options]="furnishings" />
+        </div>
+        <div>
+          <label class="form-label" for="f-facing">Facing</label>
+          <app-select inputId="f-facing" formControlName="facing" emptyLabel="Not specified" [options]="facings" />
+        </div>
+        <div>
+          <label class="form-label" for="f-cpark">Covered parking</label>
+          <input id="f-cpark" type="number" min="0" class="form-input" formControlName="coveredParking" />
+        </div>
+        <div>
+          <label class="form-label" for="f-opark">Open parking</label>
+          <input id="f-opark" type="number" min="0" class="form-input" formControlName="openParking" />
+        </div>
+      </div>
+      @if (amenities().length) {
+        <fieldset>
+          <legend class="form-label">Amenities</legend>
+          <div class="grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            @for (a of amenities(); track a.id) {
+              <label class="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  class="size-4 accent-brand-600"
+                  [checked]="hasAmenity(a.id)"
+                  (change)="toggleAmenity(a.id, $any($event.target).checked)"
+                />
+                {{ a.name }}
+              </label>
+            }
+          </div>
+        </fieldset>
+      }
+    </section>
+
+    <!-- Legal -->
+    <section class="card space-y-4 p-6">
+      <h2 class="font-semibold text-slate-900">Legal</h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="form-label" for="f-rera">RERA number</label>
+          <input id="f-rera" class="form-input" formControlName="reraNumber" />
+        </div>
+        <div>
+          <label class="form-label" for="f-own">Ownership</label>
+          <app-select inputId="f-own" formControlName="ownershipType" emptyLabel="Not specified" [options]="ownerships" />
+        </div>
+      </div>
+      <div>
+        <label class="form-label" for="f-approvals">Approval details</label>
+        <textarea id="f-approvals" rows="2" class="form-input" formControlName="approvalDetails"></textarea>
+      </div>
+    </section>
+
+    <!-- SEO -->
+    <section class="card space-y-4 p-6">
+      <h2 class="font-semibold text-slate-900">SEO</h2>
+      <div>
+        <label class="form-label" for="f-slug">URL slug</label>
+        <input id="f-slug" class="form-input" formControlName="slug" placeholder="Generated from title, locality, city and code" />
+        <p class="mt-1 text-xs text-slate-500">Changing the slug changes the property's web address.</p>
+      </div>
+      <div>
+        <label class="form-label" for="f-mtitle">Meta title <span class="font-normal text-slate-400">({{ form.controls.metaTitle.value.length }}/70)</span></label>
+        <input id="f-mtitle" class="form-input" formControlName="metaTitle" maxlength="70" />
+      </div>
+      <div>
+        <label class="form-label" for="f-mdesc">Meta description <span class="font-normal text-slate-400">({{ form.controls.metaDescription.value.length }}/170)</span></label>
+        <textarea id="f-mdesc" rows="2" class="form-input" formControlName="metaDescription" maxlength="170"></textarea>
+      </div>
+    </section>
+
+    <div class="sticky bottom-0 -mx-4 flex justify-end gap-3 border-t border-slate-200 bg-slate-100/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6">
+      <a routerLink="/admin/properties" class="btn-outline">Cancel</a>
+      <button type="submit" class="btn-primary" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : isEdit() ? 'Save changes' : 'Create property' }}
+      </button>
+    </div>
+  </form>
+
+  <!-- Photos: available once the property exists -->
+  @if (property(); as p) {
+    <app-property-images class="mt-6 block" [propertyId]="p.id" [images]="p.images" />
+  } @else if (!isEdit()) {
+    <p class="card mt-6 p-6 text-sm text-slate-500">You can upload photos and floor plans after creating the property.</p>
+  }
+}

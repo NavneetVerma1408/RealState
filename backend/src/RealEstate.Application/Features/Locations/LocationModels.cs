@@ -20,6 +20,11 @@ public record PopularLocationsDto(IReadOnlyList<PopularCityDto> Cities, IReadOnl
 
 // ---- Admin ------------------------------------------------------------------
 
+/// <summary>Unpaged dropdown option for admin forms (inactive rows included and flagged).</summary>
+public record AdminCityOptionDto(int Id, int StateId, string StateName, string Name, bool IsActive);
+
+public record AdminLocalityOptionDto(int Id, int CityId, string Name, bool IsActive);
+
 public record StateDto(int Id, string Name, string Slug, bool IsActive, int CityCount, DateTime CreatedAt, DateTime? UpdatedAt);
 
 public record CityDto(

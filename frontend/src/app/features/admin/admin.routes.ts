@@ -65,6 +65,11 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./locations/locations').then((m) => m.Locations),
       },
       {
+        path: 'budget-ranges',
+        title: 'Budget Ranges',
+        loadComponent: () => import('./budget-ranges/budget-ranges').then((m) => m.BudgetRanges),
+      },
+      {
         path: 'amenities',
         title: 'Amenities',
         loadComponent: () => import('./amenities/amenities').then((m) => m.Amenities),

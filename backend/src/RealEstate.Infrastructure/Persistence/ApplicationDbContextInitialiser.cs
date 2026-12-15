@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using RealEstate.Application.Common.Interfaces;
+using RealEstate.Application.Features.Settings;
 using RealEstate.Domain.Constants;
 using RealEstate.Domain.Entities;
 
@@ -24,6 +25,7 @@ public class ApplicationDbContextInitialiser(
         await SeedCategoriesAsync();
         await SeedAmenitiesAsync();
         await SeedSiteSettingsAsync();
+        await SeedBudgetRangesAsync();
         await SeedAdminAsync();
     }
 
@@ -31,7 +33,8 @@ public class ApplicationDbContextInitialiser(
     {
         if (await db.Categories.AnyAsync()) return;
 
-        var residential = new Category { Name = "Residential", Slug = "residential", DisplayOrder = 1 };
+        // The parent is not a home page tile itself: its sub-categories are.
+        var residential = new Category { Name = "Residential", Slug = "residential", DisplayOrder = 1, ShowOnHome = false };
         residential.Children.Add(new Category { Name = "Apartment", Slug = "apartment", DisplayOrder = 1 });
         residential.Children.Add(new Category { Name = "Villa", Slug = "villa", DisplayOrder = 2 });
         residential.Children.Add(new Category { Name = "Independent House", Slug = "independent-house", DisplayOrder = 3 });
@@ -58,27 +61,31 @@ public class ApplicationDbContextInitialiser(
         await db.SaveChangesAsync();
     }
 
+    /// <summary>Adds any setting that does not exist yet; existing values are never overwritten.</summary>
     private async Task SeedSiteSettingsAsync()
     {
-        if (await db.SiteSettings.AnyAsync()) return;
+        var existing = await db.SiteSettings.Select(s => s.Key).ToListAsync();
+        var missing = SiteSettingKeys.All.Where(d => !existing.Contains(d.Key)).ToList();
+        if (missing.Count == 0) return;
 
-        (string Key, string Value, string Group)[] settings =
+        db.SiteSettings.AddRange(missing.Select(d => new SiteSetting { Key = d.Key, Value = d.DefaultValue, Group = d.Group }));
+        await db.SaveChangesAsync();
+    }
+
+    private async Task SeedBudgetRangesAsync()
+    {
+        if (await db.BudgetRanges.AnyAsync()) return;
+
+        (string Label, decimal? Min, decimal? Max)[] ranges =
         [
-            ("SiteName", "Real Estate", "General"),
-            ("LogoUrl", "", "General"),
-            ("Phone", "", "Contact"),
-            ("Email", "", "Contact"),
-            ("WhatsAppNumber", "", "Contact"),
-            ("Address", "", "Contact"),
-            ("FacebookUrl", "", "Social"),
-            ("InstagramUrl", "", "Social"),
-            ("YoutubeUrl", "", "Social"),
-            ("LinkedInUrl", "", "Social"),
-            ("AboutUsContent", "", "Content"),
-            ("DefaultMetaTitle", "Buy Properties | Real Estate", "Seo"),
-            ("DefaultMetaDescription", "Find apartments, villas, plots and commercial properties for sale.", "Seo")
+            ("Under ₹50 L", null, 50_00_000m),
+            ("₹50 L – ₹1 Cr", 50_00_000m, 1_00_00_000m),
+            ("₹1 Cr – ₹2 Cr", 1_00_00_000m, 2_00_00_000m),
+            ("₹2 Cr – ₹5 Cr", 2_00_00_000m, 5_00_00_000m),
+            ("Above ₹5 Cr", 5_00_00_000m, null)
         ];
-        db.SiteSettings.AddRange(settings.Select(s => new SiteSetting { Key = s.Key, Value = s.Value, Group = s.Group }));
+        db.BudgetRanges.AddRange(ranges.Select((r, i) =>
+            new BudgetRange { Label = r.Label, MinPrice = r.Min, MaxPrice = r.Max, DisplayOrder = i + 1 }));
         await db.SaveChangesAsync();
     }
 

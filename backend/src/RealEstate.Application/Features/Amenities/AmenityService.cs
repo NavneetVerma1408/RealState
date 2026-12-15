@@ -27,8 +27,8 @@ public class AmenityService(IApplicationDbContext db) : IAmenityService
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<AmenityDto>> GetAllAsync(CancellationToken cancellationToken = default) =>
-        await ProjectToDto(db.Amenities)
-            .OrderBy(a => a.DisplayOrder).ThenBy(a => a.Name)
+        // Order before projecting: EF cannot translate ordering on a record built by its constructor.
+        await ProjectToDto(db.Amenities.OrderBy(a => a.DisplayOrder).ThenBy(a => a.Name))
             .ToListAsync(cancellationToken);
 
     public async Task<AmenityDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>

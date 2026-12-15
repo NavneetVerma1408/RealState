@@ -1,65 +1,322 @@
-<!-- Hero banner + search -->
-<section class="relative overflow-hidden bg-gradient-to-br from-brand-800 to-brand-600 text-white">
-  <div class="container-page py-20 sm:py-28">
-    <div appReveal class="max-w-2xl">
-      <h1 class="font-display text-4xl font-bold sm:text-5xl">Find your dream property</h1>
-      <p class="mt-4 text-lg text-brand-100">Apartments, villas, independent houses, plots and commercial spaces for sale.</p>
-    </div>
+@let home = data();
+
+<!-- ======================================================================= -->
+<!-- Hero banner + search                                                     -->
+<!-- ======================================================================= -->
+<!-- No overflow-hidden on the section itself, so the search dropdowns can extend below the banner. -->
+<section class="relative z-10 bg-brand-900 text-white">
+  <div class="absolute inset-0 overflow-hidden" aria-hidden="true">
+    @if (text('HeroImageUrl'); as heroImage) {
+      <img [src]="heroImage | mediaUrl" alt="" class="absolute inset-0 size-full object-cover" fetchpriority="high" />
+      <div class="absolute inset-0 bg-gradient-to-r from-brand-900/90 via-brand-900/70 to-brand-900/30"></div>
+    } @else {
+      <div class="absolute inset-0 bg-gradient-to-br from-brand-800 to-brand-600"></div>
+    }
+  </div>
+
+  <div class="relative container-page py-20 sm:py-28">
+    @if (status() === 'loading') {
+      <div class="max-w-2xl animate-pulse space-y-4" aria-hidden="true">
+        <div class="h-12 w-3/4 rounded-lg bg-white/20"></div>
+        <div class="h-5 w-full rounded bg-white/15"></div>
+      </div>
+    } @else {
+      <div appReveal class="max-w-2xl">
+        <h1 class="font-display text-4xl font-bold sm:text-5xl">{{ text('HeroTitle', 'Find your dream property') }}</h1>
+        @if (text('HeroSubtitle'); as subtitle) {
+          <p class="mt-4 text-lg text-brand-100">{{ subtitle }}</p>
+        }
+      </div>
+    }
 
     <form
       appReveal
       [revealDelay]="0.15"
-      class="mt-10 grid gap-3 rounded-2xl bg-white p-4 text-slate-800 shadow-xl sm:grid-cols-4"
+      class="relative z-20 mt-10 grid gap-3 rounded-2xl bg-white p-4 text-slate-800 shadow-xl sm:grid-cols-2 lg:grid-cols-5"
       (ngSubmit)="onSearch()"
     >
-      <input class="form-input" name="city" placeholder="City or locality" [(ngModel)]="search.city" />
-      <select class="form-input" name="category" [(ngModel)]="search.category">
-        <option value="">All property types</option>
-        @for (c of categories; track c.slug) {
-          <option [value]="c.slug">{{ c.name }}</option>
-        }
-      </select>
-      <select class="form-input" name="maxPrice" [(ngModel)]="search.maxPrice">
-        <option value="">Any budget</option>
-        @for (b of budgets; track b.value) {
-          <option [value]="b.value">{{ b.label }}</option>
-        }
-      </select>
-      <button type="submit" class="btn-primary">Search</button>
-    </form>
-  </div>
-</section>
+      <app-select
+        name="city"
+        ariaLabel="City"
+        emptyLabel="All cities"
+        [options]="cityOptions()"
+        [(ngModel)]="search.city"
+        (ngModelChange)="onCityChange($event)"
+        [disabled]="!home"
+      />
 
-<!-- Categories -->
-<section class="container-page py-14">
-  <h2 appReveal class="font-display text-2xl font-bold text-slate-900">Browse by category</h2>
-  <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-    @for (c of categories; track c.slug; let i = $index) {
-      <a
-        appReveal
-        [revealDelay]="i * 0.05"
-        [routerLink]="['/properties', c.slug]"
-        class="card p-5 text-center font-medium transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md"
-        >{{ c.name }}</a
-      >
+      <app-select
+        name="locality"
+        ariaLabel="Locality"
+        [placeholder]="localitiesLoading() ? 'Loading…' : 'Select a city first'"
+        [emptyLabel]="search.city && !localitiesLoading() ? 'All localities' : null"
+        [options]="localityOptions()"
+        [(ngModel)]="search.locality"
+        [disabled]="!search.city || localitiesLoading()"
+      />
+
+      <app-select
+        name="category"
+        ariaLabel="Property type"
+        emptyLabel="All property types"
+        [options]="categoryOptions()"
+        [(ngModel)]="search.category"
+        [disabled]="!home"
+      />
+
+      <app-select
+        name="budget"
+        ariaLabel="Budget"
+        emptyLabel="Any budget"
+        [options]="budgetOptions()"
+        [(ngModel)]="search.budget"
+        [disabled]="!home"
+      />
+
+      <button type="submit" class="btn-primary sm:col-span-2 lg:col-span-1">
+        <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+        </svg>
+        Search
+      </button>
+    </form>
+
+    @if (stats().length) {
+      <dl appReveal [revealDelay]="0.3" class="mt-10 flex flex-wrap gap-x-10 gap-y-4">
+        @for (s of stats(); track s.label) {
+          <div>
+            <dt class="text-sm text-brand-100">{{ s.label }}</dt>
+            <dd class="font-display text-3xl font-bold">{{ s.value | number }}</dd>
+          </div>
+        }
+      </dl>
     }
   </div>
 </section>
 
-<!-- TODO: Featured properties (API: featured listings) -->
-<section class="container-page py-8">
-  <h2 appReveal class="font-display text-2xl font-bold text-slate-900">Featured properties</h2>
-  <p class="mt-2 text-slate-500">Property cards will load from the API.</p>
-</section>
+@switch (status()) {
+  <!-- ===================================================================== -->
+  <!-- Loading skeleton                                                       -->
+  <!-- ===================================================================== -->
+  @case ('loading') {
+    <section class="container-page py-14" aria-busy="true" aria-label="Loading">
+      <div class="h-7 w-56 animate-pulse rounded bg-slate-200"></div>
+      <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="aspect-[4/5] animate-pulse rounded-xl bg-slate-100"></div>
+        }
+      </div>
+      <div class="mt-14 h-7 w-56 animate-pulse rounded bg-slate-200"></div>
+      <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="h-80 animate-pulse rounded-xl bg-slate-100"></div>
+        }
+      </div>
+    </section>
+  }
 
-<!-- TODO: Latest properties -->
-<section class="container-page py-8">
-  <h2 appReveal class="font-display text-2xl font-bold text-slate-900">Latest properties</h2>
-  <p class="mt-2 text-slate-500">Newest available listings will load from the API.</p>
-</section>
+  <!-- ===================================================================== -->
+  <!-- Error                                                                  -->
+  <!-- ===================================================================== -->
+  @case ('error') {
+    <section class="container-page py-20 text-center">
+      <h2 class="font-display text-2xl font-bold text-slate-900">We couldn't load the listings</h2>
+      <p class="mt-2 text-slate-500">Please check your connection and try again.</p>
+      <button type="button" class="btn-primary mt-6" (click)="load()">Try again</button>
+    </section>
+  }
 
-<!-- TODO: Popular locations (cities flagged IsPopular) -->
-<section class="container-page py-8">
-  <h2 appReveal class="font-display text-2xl font-bold text-slate-900">Popular locations</h2>
-  <p class="mt-2 text-slate-500">Popular cities and localities will load from the API.</p>
-</section>
+  @case ('ready') {
+    @if (home) {
+      <!-- =================================================================== -->
+      <!-- Browse by category                                                   -->
+      <!-- =================================================================== -->
+      @if (home.categories.length) {
+        <section class="container-page py-14">
+          <div appReveal>
+            <h2 class="font-display text-2xl font-bold text-slate-900 sm:text-3xl">{{ text('CategoriesTitle', 'Browse by category') }}</h2>
+            @if (text('CategoriesSubtitle'); as subtitle) {
+              <p class="mt-1 text-slate-500">{{ subtitle }}</p>
+            }
+          </div>
+          <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            @for (c of home.categories; track c.id; let i = $index) {
+              <a
+                appReveal
+                [revealDelay]="i * 0.05"
+                [routerLink]="['/properties', c.slug]"
+                class="group card flex flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:border-brand-200 hover:shadow-lg hover:shadow-brand-900/5"
+              >
+                <!-- Image tile: illustrations with a white background blend into the tint (multiply). -->
+                <div class="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-brand-50 to-slate-100">
+                  @if (c.imageUrl) {
+                    <img
+                      [src]="c.imageUrl | mediaUrl"
+                      alt=""
+                      loading="lazy"
+                      class="size-full object-cover mix-blend-multiply transition duration-500 group-hover:scale-105"
+                    />
+                  } @else {
+                    <svg class="absolute inset-0 m-auto size-12 text-brand-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+                    </svg>
+                  }
+                </div>
+                <div class="flex flex-1 items-center justify-between gap-2 border-t border-slate-100 px-3.5 py-3">
+                  <div class="min-w-0">
+                    <h3 class="line-clamp-2 text-sm/5 font-semibold text-slate-900 transition group-hover:text-brand-700">{{ c.name }}</h3>
+                    <p class="mt-0.5 text-xs text-slate-500">{{ c.propertyCount }} {{ c.propertyCount === 1 ? 'property' : 'properties' }}</p>
+                  </div>
+                  <span class="grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500 transition group-hover:bg-brand-600 group-hover:text-white" aria-hidden="true">
+                    <svg class="size-3.5 transition group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                    </svg>
+                  </span>
+                </div>
+              </a>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- =================================================================== -->
+      <!-- Featured properties                                                  -->
+      <!-- =================================================================== -->
+      @if (home.featured.length) {
+        <section class="bg-slate-50 py-14">
+          <div class="container-page">
+            <div appReveal class="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 class="font-display text-2xl font-bold text-slate-900 sm:text-3xl">{{ text('FeaturedTitle', 'Featured properties') }}</h2>
+                @if (text('FeaturedSubtitle'); as subtitle) {
+                  <p class="mt-1 text-slate-500">{{ subtitle }}</p>
+                }
+              </div>
+            </div>
+            <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              @for (p of home.featured; track p.id; let i = $index) {
+                <div appReveal [revealDelay]="(i % 3) * 0.08">
+                  <app-property-card [property]="p" />
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- =================================================================== -->
+      <!-- Latest properties                                                    -->
+      <!-- =================================================================== -->
+      <section class="container-page py-14">
+        <div appReveal class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 class="font-display text-2xl font-bold text-slate-900 sm:text-3xl">{{ text('LatestTitle', 'Latest properties') }}</h2>
+            @if (text('LatestSubtitle'); as subtitle) {
+              <p class="mt-1 text-slate-500">{{ subtitle }}</p>
+            }
+          </div>
+          @if (home.latest.length) {
+            <a routerLink="/properties" class="btn-outline">View all properties</a>
+          }
+        </div>
+
+        @if (home.latest.length) {
+          <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            @for (p of home.latest; track p.id; let i = $index) {
+              <div appReveal [revealDelay]="(i % 4) * 0.06">
+                <app-property-card [property]="p" [showFeaturedBadge]="true" />
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="mt-6 rounded-xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
+            New listings are coming soon. Please check back shortly.
+          </div>
+        }
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- Popular locations                                                    -->
+      <!-- =================================================================== -->
+      @if (home.popularLocations.cities.length || home.popularLocations.localities.length) {
+        <section class="bg-slate-50 py-14">
+          <div class="container-page">
+            <div appReveal>
+              <h2 class="font-display text-2xl font-bold text-slate-900 sm:text-3xl">{{ text('LocationsTitle', 'Popular locations') }}</h2>
+              @if (text('LocationsSubtitle'); as subtitle) {
+                <p class="mt-1 text-slate-500">{{ subtitle }}</p>
+              }
+            </div>
+
+            @if (home.popularLocations.cities.length) {
+              <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                @for (city of home.popularLocations.cities; track city.id; let i = $index) {
+                  <a
+                    appReveal
+                    [revealDelay]="(i % 4) * 0.06"
+                    [routerLink]="['/properties']"
+                    [queryParams]="{ city: city.slug }"
+                    class="group relative flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-xl bg-brand-700 p-4 text-white shadow-sm transition hover:shadow-lg"
+                  >
+                    @if (city.imageUrl) {
+                      <img [src]="city.imageUrl | mediaUrl" [alt]="city.name" loading="lazy" class="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105" />
+                    } @else {
+                      <div class="absolute inset-0 bg-gradient-to-br from-brand-600 to-brand-800"></div>
+                    }
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/20 to-transparent"></div>
+                    <span class="relative font-display text-xl font-bold">{{ city.name }}</span>
+                    <span class="relative text-sm text-white/85">
+                      {{ city.stateName }} · {{ city.propertyCount }} {{ city.propertyCount === 1 ? 'property' : 'properties' }}
+                    </span>
+                  </a>
+                }
+              </div>
+            }
+
+            @if (home.popularLocations.localities.length) {
+              <h3 appReveal class="mt-10 font-semibold text-slate-800">Popular localities</h3>
+              <ul appReveal class="mt-3 flex flex-wrap gap-2">
+                @for (l of home.popularLocations.localities; track l.id) {
+                  <li>
+                    <a
+                      [routerLink]="['/properties']"
+                      [queryParams]="{ city: l.citySlug, locality: l.slug }"
+                      class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 transition hover:border-brand-300 hover:text-brand-700"
+                    >
+                      {{ l.name }}, {{ l.cityName }}
+                      <span class="rounded-full bg-brand-50 px-2 text-xs font-semibold text-brand-700">{{ l.propertyCount }}</span>
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- =================================================================== -->
+      <!-- Call to action (shown once contact details are set)                  -->
+      <!-- =================================================================== -->
+      @if (contact().phoneHref || contact().whatsappHref) {
+        <section class="container-page py-14">
+          <div appReveal class="flex flex-col items-start justify-between gap-6 rounded-2xl bg-brand-800 p-8 text-white sm:p-10 lg:flex-row lg:items-center">
+            <div class="max-w-2xl">
+              <h2 class="font-display text-2xl font-bold sm:text-3xl">{{ text('CtaTitle', 'Looking for the right property?') }}</h2>
+              @if (text('CtaSubtitle'); as subtitle) {
+                <p class="mt-2 text-brand-100">{{ subtitle }}</p>
+              }
+            </div>
+            <div class="flex flex-wrap gap-3">
+              @if (contact().phoneHref; as href) {
+                <a [href]="href" class="btn bg-white text-brand-800 hover:bg-brand-50">Call {{ contact().phone }}</a>
+              }
+              @if (contact().whatsappHref; as href) {
+                <a [href]="href" target="_blank" rel="noopener" class="btn bg-whatsapp text-white hover:brightness-95">Chat on WhatsApp</a>
+              }
+            </div>
+          </div>
+        </section>
+      }
+    }
+  }
+}

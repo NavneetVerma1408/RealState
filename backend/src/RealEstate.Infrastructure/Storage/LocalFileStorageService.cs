@@ -24,11 +24,19 @@ public class LocalFileStorageService(IOptions<FileStorageSettings> options, IHos
 {
     private readonly FileStorageSettings _settings = options.Value;
 
+    // Configuration binding appends configured array items to the defaults, so de-duplicate.
+    private readonly string[] _allowedExtensions =
+        options.Value.AllowedExtensions.Select(e => e.ToLowerInvariant()).Distinct().ToArray();
+
     public async Task<string> SaveAsync(Stream content, string originalFileName, string folder, CancellationToken cancellationToken = default)
     {
         var extension = Path.GetExtension(originalFileName).ToLowerInvariant();
-        if (!_settings.AllowedExtensions.Contains(extension))
-            throw new InvalidOperationException($"File type '{extension}' is not allowed.");
+        if (!_allowedExtensions.Contains(extension))
+            throw new InvalidOperationException(
+                $"File type '{extension}' is not allowed. Use {string.Join(", ", _allowedExtensions)}.");
+        if (content.CanSeek && content.Length > _settings.MaxFileSizeBytes)
+            throw new InvalidOperationException(
+                $"'{originalFileName}' is larger than {_settings.MaxFileSizeBytes / (1024 * 1024)} MB.");
 
         var safeFolder = SanitizeFolder(folder);
         var directory = Path.Combine(env.ContentRootPath, _settings.RootPath, safeFolder);

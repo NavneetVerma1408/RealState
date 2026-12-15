@@ -66,3 +66,12 @@
 @utility card {
   @apply rounded-xl border border-slate-200 bg-white shadow-sm;
 }
+
+@utility section-title {
+  @apply font-display text-2xl font-bold text-slate-900;
+}
+
+@utility share-btn {
+  @apply inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700
+    transition hover:border-brand-300 hover:text-brand-700;
+}

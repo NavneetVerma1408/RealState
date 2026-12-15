@@ -11,6 +11,8 @@ export interface SeoData {
   /** Site-relative path, e.g. /property/3-bhk-apartment-in-baner */
   path?: string;
   type?: 'website' | 'article';
+  /** Use the title as-is instead of appending " | Site name". */
+  exactTitle?: boolean;
   noIndex?: boolean;
 }
 
@@ -24,8 +26,22 @@ export class SeoService {
   private readonly meta = inject(Meta);
   private readonly document = inject(DOCUMENT);
 
+  /** Site name from Website Settings (falls back to the environment until loaded). */
+  private siteName = environment.siteName;
+  private current: SeoData | null = null;
+
+  /** Updates the site name used in titles and re-applies the current page's tags. */
+  setSiteName(name: string): void {
+    if (!name || name === this.siteName) return;
+    this.siteName = name;
+    if (this.current) this.set(this.current);
+  }
+
   set(data: SeoData): void {
-    const fullTitle = data.title ? `${data.title} | ${environment.siteName}` : environment.siteName;
+    this.current = data;
+    const siteName = this.siteName;
+    let fullTitle = siteName;
+    if (data.title) fullTitle = data.exactTitle ? data.title : `${data.title} | ${siteName}`;
     const url = environment.siteUrl + (data.path ?? '');
     const image = data.image && !data.image.startsWith('http') ? environment.assetsUrl + data.image : data.image;
 
@@ -33,7 +49,7 @@ export class SeoService {
     this.tag('name', 'description', data.description);
     this.tag('name', 'robots', data.noIndex ? 'noindex, nofollow' : 'index, follow');
 
-    this.tag('property', 'og:site_name', environment.siteName);
+    this.tag('property', 'og:site_name', siteName);
     this.tag('property', 'og:title', fullTitle);
     this.tag('property', 'og:description', data.description);
     this.tag('property', 'og:type', data.type ?? 'website');

@@ -18,6 +18,7 @@ public interface IApplicationDbContext
     DbSet<ContactMessage> ContactMessages { get; }
     DbSet<AdminUser> AdminUsers { get; }
     DbSet<SiteSetting> SiteSettings { get; }
+    DbSet<BudgetRange> BudgetRanges { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

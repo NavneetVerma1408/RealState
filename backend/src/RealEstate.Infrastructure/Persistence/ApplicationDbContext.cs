@@ -20,6 +20,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
     public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
     public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();
+    public DbSet<BudgetRange> BudgetRanges => Set<BudgetRange>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

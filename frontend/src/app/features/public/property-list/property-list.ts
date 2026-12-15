@@ -1,77 +1,322 @@
-import { Component, effect, inject, input } from '@angular/core';
+import { Component, RESPONSE_INIT, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 
+import { PagedResult } from '../../../core/models/api.models';
+import { LocalityOption, PublicCategory, SearchOptions } from '../../../core/models/home.models';
+import { PropertySearchQuery, PropertyStatus, PropertySummary } from '../../../core/models/property.models';
+import { PublicApi } from '../../../core/services/public-api.service';
 import { SeoService } from '../../../core/services/seo.service';
-import { PagePlaceholder } from '../../../shared/components/page-placeholder/page-placeholder';
+import { formatPrice } from '../../../core/utils/share.utils';
+import { Pagination } from '../../../shared/components/pagination/pagination';
+import { PropertyCard } from '../../../shared/components/property-card/property-card';
+import { SelectField, SelectOption } from '../../../shared/components/select/select';
+
+const PAGE_SIZE = 12;
+type Sort = NonNullable<PropertySearchQuery['sort']>;
+
+const SORT_OPTIONS: SelectOption<Sort>[] = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'price-asc', label: 'Price: low to high' },
+  { value: 'price-desc', label: 'Price: high to low' },
+];
+
+const STATUS_FILTERS: { value: PropertyStatus | null; label: string }[] = [
+  { value: null, label: 'Any' },
+  { value: 'Available', label: 'Ready to move' },
+  { value: 'UnderConstruction', label: 'Under construction' },
+];
+
+const BHK_FILTERS = [1, 2, 3, 4, 5];
+
+interface CategoryMatch {
+  node: PublicCategory;
+  parent: PublicCategory | null;
+}
+
+interface Chip {
+  label: string;
+  count: number;
+  link: string[];
+  active: boolean;
+}
+
+/** Numeric query parameter, or undefined when missing / invalid. */
+function num(value: string | undefined): number | undefined {
+  if (!value) return undefined;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : undefined;
+}
 
 /**
- * Property listing: search, filters, sorting, pagination.
- * Route param + query params are bound to inputs (withComponentInputBinding).
- * Sold properties are excluded by default (business rule).
+ * Property listing: /properties and /properties/:category.
+ * The URL is the single source of truth: every filter is a query parameter
+ * (?q, city, locality, minPrice, maxPrice, bhk, status, sort, page), so searches can be shared and indexed.
+ * Sold properties are not listed (backend rule).
  */
 @Component({
   selector: 'app-property-list',
-  imports: [PagePlaceholder],
-  template: `
-    <div class="container-page py-10">
-      <app-page-placeholder
-        [title]="heading()"
-        description="Filters are read from the URL so every search is shareable and indexable."
-        [features]="features"
-      >
-        <pre class="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">{{ debug() }}</pre>
-      </app-page-placeholder>
-    </div>
-  `,
+  imports: [FormsModule, RouterLink, PropertyCard, SelectField, Pagination],
+  templateUrl: './property-list.html',
 })
 export class PropertyList {
-  // Route param: /properties/:category
+  // Route param and query params (withComponentInputBinding).
   readonly category = input<string>();
-  // Query params: ?city=&locality=&minPrice=&maxPrice=&bhk=&sort=&page=
+  readonly q = input<string>();
   readonly city = input<string>();
   readonly locality = input<string>();
   readonly minPrice = input<string>();
   readonly maxPrice = input<string>();
   readonly bhk = input<string>();
+  readonly status = input<string>();
   readonly sort = input<string>();
   readonly page = input<string>();
 
+  private readonly api = inject(PublicApi);
+  private readonly router = inject(Router);
   private readonly seo = inject(SeoService);
+  private readonly responseInit = inject(RESPONSE_INIT, { optional: true });
 
-  protected readonly features = [
-    'Search by city, locality, type and budget',
-    'Filters: BHK, price range, status',
-    'Sorting: newest, price low to high, high to low',
-    'Pagination',
-    'Property cards with cover image',
-    'Sold properties hidden by default',
-  ];
+  protected readonly sortOptions = SORT_OPTIONS;
+  protected readonly statusFilters = STATUS_FILTERS;
+  protected readonly bhkFilters = BHK_FILTERS;
+
+  protected readonly options = signal<SearchOptions | null>(null);
+  protected readonly result = signal<PagedResult<PropertySummary> | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly failed = signal(false);
+  protected readonly localities = signal<LocalityOption[]>([]);
+  protected readonly showFilters = signal(false);
+  private readonly reloadToken = signal(0);
+
+  /** Search box text; reset whenever the URL's q changes. */
+  protected readonly searchText = linkedSignal(() => this.q() ?? '');
+
+  // ---- Query derived from the URL -------------------------------------------
+
+  protected readonly query = computed<PropertySearchQuery>(() => {
+    const status = this.status();
+    const sort = this.sort();
+    return {
+      q: this.q()?.trim() || undefined,
+      category: this.category() || undefined,
+      city: this.city() || undefined,
+      locality: (this.city() && this.locality()) || undefined,
+      minPrice: num(this.minPrice()),
+      maxPrice: num(this.maxPrice()),
+      bhk: num(this.bhk()),
+      status: status === 'Available' || status === 'UnderConstruction' ? status : undefined,
+      sort: SORT_OPTIONS.some((o) => o.value === sort) ? (sort as Sort) : undefined,
+      page: Math.max(1, Math.floor(num(this.page()) ?? 1)),
+      pageSize: PAGE_SIZE,
+    };
+  });
+
+  /** The category of the URL, found in the tree (null for /properties or an unknown slug). */
+  protected readonly categoryMatch = computed<CategoryMatch | null>(() => {
+    const slug = this.category();
+    const tree = this.options()?.categories ?? [];
+    if (!slug) return null;
+    for (const node of tree) {
+      if (node.slug === slug) return { node, parent: null };
+      const child = node.children.find((c) => c.slug === slug);
+      if (child) return { node: child, parent: node };
+    }
+    return null;
+  });
+
+  protected readonly categoryNotFound = computed(() => !!this.category() && !!this.options() && !this.categoryMatch());
+
+  protected readonly cityName = computed(() => this.options()?.cities.find((c) => c.slug === this.query().city)?.name ?? null);
+  protected readonly localityName = computed(() => this.localities().find((l) => l.slug === this.query().locality)?.name ?? null);
+
+  protected readonly place = computed(() => [this.localityName(), this.cityName()].filter(Boolean).join(', '));
+
+  protected readonly heading = computed(() => {
+    const name = this.categoryMatch()?.node.name;
+    const base = name ? `${name} properties for sale` : 'Properties for sale';
+    return this.place() ? `${base} in ${this.place()}` : base;
+  });
+
+  /** Sub-type chips: top-level types on /properties, children (or siblings) on a category page. */
+  protected readonly chips = computed<Chip[]>(() => {
+    const tree = this.options()?.categories ?? [];
+    const match = this.categoryMatch();
+    const group = match?.parent ?? (match?.node.children.length ? match.node : null);
+
+    if (group) {
+      return [
+        { label: `All ${group.name}`, count: group.propertyCount, link: ['/properties', group.slug], active: match?.node === group },
+        ...group.children.map((c) => ({ label: c.name, count: c.propertyCount, link: ['/properties', c.slug], active: match?.node === c })),
+      ];
+    }
+    const total = tree.reduce((sum, c) => sum + c.propertyCount, 0);
+    return [
+      { label: 'All', count: total, link: ['/properties'], active: !match },
+      ...tree.map((c) => ({ label: c.name, count: c.propertyCount, link: ['/properties', c.slug], active: match?.node === c })),
+    ];
+  });
+
+  // ---- Filter dropdown options ----------------------------------------------
+
+  protected readonly categoryOptions = computed<SelectOption<string>[]>(() =>
+    (this.options()?.categories ?? []).flatMap((c) =>
+      c.children.length
+        ? [
+            { value: c.slug, label: `All ${c.name}`, group: c.name },
+            ...c.children.map((child) => ({ value: child.slug, label: child.name, group: c.name })),
+          ]
+        : [{ value: c.slug, label: c.name }],
+    ),
+  );
+
+  protected readonly cityOptions = computed<SelectOption<string>[]>(() =>
+    (this.options()?.cities ?? []).map((c) => ({ value: c.slug, label: c.name })),
+  );
+
+  protected readonly localityOptions = computed<SelectOption<string>[]>(() =>
+    this.localities().map((l) => ({ value: l.slug, label: l.name, hint: l.pincode ?? undefined })),
+  );
+
+  /** Budget ranges; a min/max from the URL that matches no range shows as "Custom". */
+  protected readonly budgetOptions = computed<SelectOption<number>[]>(() => {
+    const options: SelectOption<number>[] = (this.options()?.budgetRanges ?? []).map((b) => ({ value: b.id, label: b.label }));
+    if (this.budgetValue() === -1) options.push({ value: -1, label: this.customBudgetLabel() });
+    return options;
+  });
+
+  protected readonly budgetValue = computed<number | null>(() => {
+    const { minPrice, maxPrice } = this.query();
+    if (minPrice === undefined && maxPrice === undefined) return null;
+    const range = this.options()?.budgetRanges.find(
+      (b) => (b.minPrice ?? undefined) === minPrice && (b.maxPrice ?? undefined) === maxPrice,
+    );
+    return range ? range.id : -1;
+  });
+
+  private readonly customBudgetLabel = computed(() => {
+    const { minPrice, maxPrice } = this.query();
+    if (minPrice !== undefined && maxPrice !== undefined) return `${formatPrice(minPrice)} – ${formatPrice(maxPrice)}`;
+    return minPrice !== undefined ? `Above ${formatPrice(minPrice)}` : `Under ${formatPrice(maxPrice ?? 0)}`;
+  });
+
+  /** Removable chips for every active filter (category is handled by the type chips). */
+  protected readonly activeFilters = computed(() => {
+    const q = this.query();
+    const filters: { label: string; params: Record<string, null> }[] = [];
+    if (q.q) filters.push({ label: `“${q.q}”`, params: { q: null } });
+    if (q.city) filters.push({ label: this.cityName() ?? q.city, params: { city: null, locality: null } });
+    if (q.locality) filters.push({ label: this.localityName() ?? q.locality, params: { locality: null } });
+    if (this.budgetValue() !== null) {
+      const label = this.budgetOptions().find((o) => o.value === this.budgetValue())?.label ?? this.customBudgetLabel();
+      filters.push({ label, params: { minPrice: null, maxPrice: null } });
+    }
+    if (q.bhk) filters.push({ label: q.bhk >= 5 ? '5+ BHK' : `${q.bhk} BHK`, params: { bhk: null } });
+    if (q.status) filters.push({ label: STATUS_FILTERS.find((s) => s.value === q.status)!.label, params: { status: null } });
+    return filters;
+  });
 
   constructor() {
+    this.api.getSearchOptions().subscribe({
+      next: (options) => this.options.set(options),
+      error: () => this.options.set({ categories: [], cities: [], budgetRanges: [] }),
+    });
+
+    // Load results whenever the URL changes.
+    effect((onCleanup) => {
+      const query = this.query();
+      this.reloadToken();
+      const sub = untracked(() => {
+        this.loading.set(true);
+        this.failed.set(false);
+        return this.api.searchProperties(query).subscribe({
+          next: (result) => {
+            this.result.set(result);
+            this.loading.set(false);
+          },
+          error: () => {
+            this.failed.set(true);
+            this.loading.set(false);
+          },
+        });
+      });
+      onCleanup(() => sub.unsubscribe());
+    });
+
+    // Localities of the selected city.
+    effect((onCleanup) => {
+      const citySlug = this.query().city;
+      const city = this.options()?.cities.find((c) => c.slug === citySlug);
+      if (!city) {
+        this.localities.set([]);
+        return;
+      }
+      const sub = this.api.getLocalities(city.id).subscribe({
+        next: (localities) => this.localities.set(localities),
+        error: () => this.localities.set([]),
+      });
+      onCleanup(() => sub.unsubscribe());
+    });
+
+    // SEO: once the category and city names are known.
     effect(() => {
-      const category = this.category();
+      if (!this.options()) return;
+      if (this.categoryNotFound()) {
+        if (this.responseInit) this.responseInit.status = 404;
+        this.seo.set({ title: 'Property type not found', noIndex: true });
+        return;
+      }
+      const match = this.categoryMatch();
+      const name = match?.node.name;
+      const place = this.place();
+      const title = `${name ? `${name} Properties` : 'Properties'} for Sale${place ? ` in ${place}` : ''}`;
       this.seo.set({
-        title: category ? `${this.titleCase(category)} for Sale` : 'Properties for Sale',
-        description: 'Browse available properties for sale with photos, prices and locations.',
-        path: category ? `/properties/${category}` : '/properties',
+        title,
+        description:
+          match?.node.description ||
+          `Browse ${name ? name.toLowerCase() + ' ' : ''}properties for sale${place ? ` in ${place}` : ''} with photos, prices, specifications and locations.`,
+        path: this.category() ? `/properties/${this.category()}` : '/properties',
       });
     });
   }
 
-  protected heading(): string {
-    const c = this.category();
-    return c ? `${this.titleCase(c)} for sale` : 'All properties for sale';
+  // ---- Actions (all of them only change the URL) ------------------------------
+
+  /** Merges filter changes into the URL and goes back to page 1. */
+  protected update(params: Record<string, string | number | null>): void {
+    this.router.navigate([], { queryParams: { ...params, page: null }, queryParamsHandling: 'merge' });
   }
 
-  protected debug(): string {
-    return JSON.stringify(
-      { category: this.category(), city: this.city(), locality: this.locality(), minPrice: this.minPrice(),
-        maxPrice: this.maxPrice(), bhk: this.bhk(), sort: this.sort(), page: this.page() },
-      null,
-      2,
-    );
+  protected setCategory(slug: string | null): void {
+    this.router.navigate(slug ? ['/properties', slug] : ['/properties'], {
+      queryParams: { page: null },
+      queryParamsHandling: 'merge',
+    });
   }
 
-  private titleCase(slug: string): string {
-    return slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  protected setCity(slug: string | null): void {
+    this.update({ city: slug, locality: null });
+  }
+
+  protected setBudget(id: number | null): void {
+    if (id === -1) return; // the current custom range
+    const range = this.options()?.budgetRanges.find((b) => b.id === id);
+    this.update({ minPrice: range?.minPrice ?? null, maxPrice: range?.maxPrice ?? null });
+  }
+
+  protected toggleBhk(bhk: number): void {
+    this.update({ bhk: this.query().bhk === bhk ? null : bhk });
+  }
+
+  protected submitSearch(): void {
+    this.update({ q: this.searchText().trim() || null });
+  }
+
+  protected clearFilters(): void {
+    this.router.navigate(this.categoryMatch() ? ['/properties', this.category()] : ['/properties']);
+  }
+
+  protected retry(): void {
+    this.reloadToken.update((n) => n + 1);
   }
 }

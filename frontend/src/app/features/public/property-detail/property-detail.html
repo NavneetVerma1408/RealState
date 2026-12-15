@@ -1,0 +1,423 @@
+@switch (state()) {
+  <!-- ===================================================================== -->
+  <!-- Loading                                                                -->
+  <!-- ===================================================================== -->
+  @case ('loading') {
+    <div class="container-page py-8" aria-busy="true" aria-label="Loading property">
+      <div class="h-4 w-64 animate-pulse rounded bg-slate-100"></div>
+      <div class="mt-5 h-9 w-2/3 animate-pulse rounded bg-slate-200"></div>
+      <div class="mt-3 h-5 w-1/3 animate-pulse rounded bg-slate-100"></div>
+      <div class="mt-6 grid h-72 grid-cols-4 grid-rows-2 gap-2 sm:h-[28rem]">
+        <div class="col-span-4 row-span-2 animate-pulse rounded-2xl bg-slate-100 sm:col-span-2"></div>
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="hidden animate-pulse rounded-xl bg-slate-100 sm:block"></div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ===================================================================== -->
+  <!-- Not found / error                                                      -->
+  <!-- ===================================================================== -->
+  @case ('not-found') {
+    <section class="container-page py-24 text-center">
+      <p class="text-5xl font-bold text-brand-600">404</p>
+      <h1 class="mt-4 text-2xl font-semibold text-slate-900">This property is no longer available</h1>
+      <p class="mt-2 text-slate-500">It may have been sold or removed. Have a look at similar listings.</p>
+      <a routerLink="/properties" class="btn-primary mt-8">Browse properties</a>
+    </section>
+  }
+  @case ('error') {
+    <section class="container-page py-24 text-center">
+      <h1 class="text-2xl font-semibold text-slate-900">We couldn't load this property</h1>
+      <p class="mt-2 text-slate-500">Please check your connection and try again.</p>
+      <button type="button" class="btn-primary mt-8" (click)="retry()">Try again</button>
+    </section>
+  }
+
+  @case ('ready') {
+    @if (property(); as p) {
+      <article>
+        <div class="container-page pt-6">
+          <!-- Breadcrumb -->
+          <nav class="flex flex-wrap items-center gap-1.5 text-sm text-slate-500" aria-label="Breadcrumb">
+            <a routerLink="/" class="hover:text-brand-700">Home</a>
+            <span aria-hidden="true">/</span>
+            <a routerLink="/properties" class="hover:text-brand-700">Properties</a>
+            @if (p.parentCategory; as parent) {
+              <span aria-hidden="true">/</span>
+              <a [routerLink]="['/properties', parent.slug]" class="hover:text-brand-700">{{ parent.name }}</a>
+            }
+            <span aria-hidden="true">/</span>
+            <a [routerLink]="['/properties', p.category.slug]" class="hover:text-brand-700">{{ p.category.name }}</a>
+            <span aria-hidden="true">/</span>
+            <span class="max-w-[16rem] truncate font-medium text-slate-700" aria-current="page">{{ p.title }}</span>
+          </nav>
+
+          @if (p.status === 'Sold') {
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent-400/40 bg-accent-400/10 px-5 py-3 text-sm text-slate-800">
+              <span><strong>This property has been sold.</strong> Browse similar properties that are still available.</span>
+              <a [routerLink]="['/properties', p.category.slug]" [queryParams]="{ city: p.city.slug }" class="font-semibold text-brand-700 hover:underline">
+                See {{ p.category.name }} in {{ p.city.name }}
+              </a>
+            </div>
+          }
+
+          <!-- Title + price -->
+          <header class="mt-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div class="min-w-0">
+              <div class="flex flex-wrap gap-2">
+                <a [routerLink]="['/properties', p.category.slug]" class="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-100">{{ p.category.name }}</a>
+                <span
+                  class="rounded-full px-3 py-1 text-xs font-semibold"
+                  [class]="p.status === 'Available' ? 'bg-emerald-50 text-emerald-700' : p.status === 'Sold' ? 'bg-slate-200 text-slate-700' : 'bg-accent-400/15 text-accent-600'"
+                >
+                  {{ p.status === 'Available' ? 'Ready to move' : p.status === 'Sold' ? 'Sold' : 'Under construction' }}
+                </span>
+                @if (p.isFeatured) {
+                  <span class="rounded-full bg-brand-700 px-3 py-1 text-xs font-semibold text-white">Featured</span>
+                }
+              </div>
+              <h1 class="mt-3 font-display text-3xl font-bold text-slate-900 sm:text-4xl">{{ p.title }}</h1>
+              <p class="mt-2 flex items-start gap-1.5 text-slate-600">
+                <svg class="mt-0.5 size-5 shrink-0 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                </svg>
+                <span>
+                  @if (p.address) {
+                    {{ p.address }},
+                  }
+                  {{ locationLine() }}
+                </span>
+              </p>
+            </div>
+            <div class="shrink-0 lg:text-right">
+              <p class="text-3xl font-bold text-slate-900">{{ p.price | price }}</p>
+              <p class="mt-1 text-sm text-slate-500">
+                @if (pricePerUnit(); as perUnit) {
+                  ₹{{ perUnit | number }} / {{ unit() }}
+                }
+                @if (p.isNegotiable) {
+                  <span class="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">Negotiable</span>
+                }
+              </p>
+            </div>
+          </header>
+
+          <!-- Photo mosaic -->
+          <div class="relative mt-6">
+            @if (mosaic().length) {
+              <div class="grid h-72 grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-2xl sm:h-[28rem]">
+                @for (img of mosaic(); track img.id; let i = $index) {
+                  <button
+                    type="button"
+                    class="group relative overflow-hidden bg-slate-100"
+                    [class]="mosaicClass(i)"
+                    [attr.aria-label]="'Open photo ' + (i + 1)"
+                    (click)="openViewer('gallery', i)"
+                  >
+                    <img
+                      [src]="img.url | mediaUrl"
+                      [alt]="img.caption || p.title"
+                      class="size-full object-cover transition duration-500 group-hover:scale-105"
+                      [attr.fetchpriority]="i === 0 ? 'high' : null"
+                      [attr.loading]="i === 0 ? null : 'lazy'"
+                    />
+                    <span class="absolute inset-0 bg-slate-900/0 transition group-hover:bg-slate-900/10"></span>
+                  </button>
+                }
+              </div>
+              @if (gallery().length > 1) {
+                <button type="button" class="btn absolute right-4 bottom-4 bg-white/95 text-slate-800 shadow-md hover:bg-white" (click)="openViewer('gallery', 0)">
+                  <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                  </svg>
+                  View all {{ gallery().length }} photos
+                </button>
+              }
+            } @else {
+              <div class="grid h-56 place-items-center rounded-2xl bg-gradient-to-br from-brand-50 to-slate-100 text-brand-300 sm:h-72">
+                <div class="text-center">
+                  <svg class="mx-auto size-14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+                  </svg>
+                  <p class="mt-2 text-sm text-slate-500">Photos coming soon</p>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="container-page grid gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <!-- =============================================================== -->
+          <!-- Main column                                                      -->
+          <!-- =============================================================== -->
+          <div class="min-w-0 space-y-10">
+            @if (keyFacts().length) {
+              <section aria-label="Key facts">
+                <dl class="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 sm:grid-cols-4">
+                  @for (f of keyFacts(); track f.label) {
+                    <div class="bg-white px-4 py-4">
+                      <dt class="text-xs font-medium tracking-wide text-slate-500 uppercase">{{ f.label }}</dt>
+                      <dd class="mt-1 font-semibold text-slate-900">{{ f.value }}</dd>
+                    </div>
+                  }
+                </dl>
+              </section>
+            }
+
+            @if (p.description) {
+              <section>
+                <h2 class="section-title">About this property</h2>
+                <p class="mt-3 leading-relaxed whitespace-pre-line text-slate-700">{{ p.description }}</p>
+              </section>
+            }
+
+            <section>
+              <h2 class="section-title">Property details</h2>
+              <dl class="mt-4 grid gap-x-8 sm:grid-cols-2">
+                @for (d of details(); track d.label) {
+                  <div class="flex justify-between gap-4 border-b border-slate-100 py-3 text-sm">
+                    <dt class="text-slate-500">{{ d.label }}</dt>
+                    <dd class="text-right font-medium text-slate-900">{{ d.value }}</dd>
+                  </div>
+                }
+              </dl>
+            </section>
+
+            @if (p.amenities.length) {
+              <section>
+                <h2 class="section-title">Amenities</h2>
+                <ul class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  @for (a of p.amenities; track a.id) {
+                    <li class="flex items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-700">
+                      <span class="grid size-7 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600">
+                        @if (a.icon) {
+                          <span class="text-sm" aria-hidden="true">{{ a.icon }}</span>
+                        } @else {
+                          <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+                        }
+                      </span>
+                      {{ a.name }}
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
+            @if (floorPlans().length) {
+              <section>
+                <h2 class="section-title">Floor plans</h2>
+                <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  @for (fp of floorPlans(); track fp.id; let i = $index) {
+                    <button type="button" class="group overflow-hidden rounded-xl border border-slate-200 bg-white text-left transition hover:shadow-md" (click)="openViewer('floor-plans', i)">
+                      <img [src]="fp.url | mediaUrl" [alt]="fp.caption || 'Floor plan ' + (i + 1)" loading="lazy" class="aspect-[4/3] w-full bg-slate-50 object-contain p-2" />
+                      <span class="block border-t border-slate-100 px-3 py-2 text-sm text-slate-600 group-hover:text-brand-700">{{ fp.caption || 'Floor plan ' + (i + 1) }}</span>
+                    </button>
+                  }
+                </div>
+              </section>
+            }
+
+            <section>
+              <div class="flex flex-wrap items-end justify-between gap-2">
+                <h2 class="section-title">Location</h2>
+                <a [href]="mapsLink()" target="_blank" rel="noopener" class="text-sm font-medium text-brand-700 hover:underline">Open in Google Maps ↗</a>
+              </div>
+              <p class="mt-2 text-sm text-slate-600">
+                @if (p.address) {
+                  {{ p.address }},
+                }
+                {{ locationLine() }}
+              </p>
+              @if (mapUrl(); as url) {
+                <iframe
+                  [src]="url"
+                  [title]="'Map of ' + p.locality.name + ', ' + p.city.name"
+                  class="mt-4 h-80 w-full rounded-2xl border border-slate-200"
+                  loading="lazy"
+                  referrerpolicy="no-referrer-when-downgrade"
+                ></iframe>
+              }
+            </section>
+
+            @if (legal().length) {
+              <section>
+                <h2 class="section-title">Legal &amp; approvals</h2>
+                <dl class="mt-4 space-y-3">
+                  @for (l of legal(); track l.label) {
+                    <div class="grid gap-1 rounded-xl bg-slate-50 px-4 py-3 text-sm sm:grid-cols-[10rem_1fr]">
+                      <dt class="text-slate-500">{{ l.label }}</dt>
+                      <dd class="font-medium whitespace-pre-line text-slate-900">{{ l.value }}</dd>
+                    </div>
+                  }
+                </dl>
+              </section>
+            }
+
+            <p class="text-xs text-slate-400">
+              Property code {{ p.propertyCode }} · Listed {{ p.createdAt | date: 'd MMM y' }}
+              @if (p.updatedAt) {
+                · Updated {{ p.updatedAt | date: 'd MMM y' }}
+              }
+            </p>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- Sidebar: enquiry, contact, share                                 -->
+          <!-- =============================================================== -->
+          <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start" aria-label="Enquire about this property">
+            <div class="card overflow-hidden">
+              <div class="border-b border-slate-100 bg-slate-50 px-5 py-4">
+                <p class="text-2xl font-bold text-slate-900">{{ p.price | price }}</p>
+                <p class="text-sm text-slate-500">{{ p.status === 'Sold' ? 'Looking for something similar?' : 'Interested? Our team will get back to you.' }}</p>
+              </div>
+
+              <div class="p-5">
+                @if (sent()) {
+                  <div class="py-6 text-center" role="status">
+                    <div class="mx-auto grid size-12 place-items-center rounded-full bg-emerald-50 text-emerald-600">
+                      <svg class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+                    </div>
+                    <h3 class="mt-3 font-semibold text-slate-900">Thank you!</h3>
+                    <p class="mt-1 text-sm text-slate-600">
+                      {{ enquiryType() === 'SiteVisit' ? 'We will call you to confirm your site visit.' : 'Our team will contact you shortly.' }}
+                    </p>
+                    <button type="button" class="mt-4 text-sm font-medium text-brand-700 hover:underline" (click)="resetEnquiry()">Send another enquiry</button>
+                  </div>
+                } @else {
+                  <div class="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Enquiry type">
+                    @for (t of enquiryTypes; track t.value) {
+                      <button
+                        type="button"
+                        role="tab"
+                        class="rounded-md px-2 py-1.5 text-xs font-semibold transition sm:text-sm"
+                        [class]="enquiryType() === t.value ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+                        [attr.aria-selected]="enquiryType() === t.value"
+                        (click)="setEnquiryType(t.value)"
+                      >
+                        {{ t.label }}
+                      </button>
+                    }
+                  </div>
+
+                  <form class="mt-4 space-y-3" [formGroup]="form" (ngSubmit)="submitEnquiry()" novalidate>
+                    <div>
+                      <label class="form-label" for="e-name">Your name *</label>
+                      <input id="e-name" class="form-input" formControlName="fullName" autocomplete="name" [class.border-red-400]="isInvalid('fullName')" />
+                      @if (isInvalid('fullName')) {
+                        <p class="mt-1 text-xs text-red-600">Enter your name.</p>
+                      }
+                    </div>
+                    <div>
+                      <label class="form-label" for="e-phone">Phone *</label>
+                      <input id="e-phone" class="form-input" type="tel" inputmode="tel" formControlName="phone" autocomplete="tel" [class.border-red-400]="isInvalid('phone')" />
+                      @if (isInvalid('phone')) {
+                        <p class="mt-1 text-xs text-red-600">Enter a valid phone number.</p>
+                      }
+                    </div>
+                    <div>
+                      <label class="form-label" for="e-email">Email</label>
+                      <input id="e-email" class="form-input" type="email" formControlName="email" autocomplete="email" [class.border-red-400]="isInvalid('email')" />
+                      @if (isInvalid('email')) {
+                        <p class="mt-1 text-xs text-red-600">Enter a valid email address.</p>
+                      }
+                    </div>
+                    @if (enquiryType() === 'SiteVisit') {
+                      <div>
+                        <label class="form-label" for="e-date">Preferred visit date</label>
+                        <input id="e-date" class="form-input" type="date" formControlName="visitDate" [min]="today" />
+                      </div>
+                    }
+                    @if (enquiryType() !== 'CallBack') {
+                      <div>
+                        <label class="form-label" for="e-message">Message</label>
+                        <textarea
+                          id="e-message"
+                          class="form-input"
+                          rows="3"
+                          formControlName="message"
+                          [placeholder]="enquiryType() === 'SiteVisit' ? 'Preferred time, number of visitors…' : 'I would like more details about this property.'"
+                        ></textarea>
+                      </div>
+                    }
+                    <!-- Honeypot: hidden from people and screen readers; bots tend to fill every field. -->
+                    <div class="absolute -left-[9999px]" aria-hidden="true">
+                      <label for="e-website">Website</label>
+                      <input id="e-website" type="text" tabindex="-1" autocomplete="off" formControlName="website" />
+                    </div>
+
+                    @if (enquiryError(); as error) {
+                      <p class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{{ error }}</p>
+                    }
+
+                    <button type="submit" class="btn-primary w-full" [disabled]="sending()">
+                      {{ sending() ? 'Sending…' : enquiryType() === 'SiteVisit' ? 'Request a site visit' : enquiryType() === 'CallBack' ? 'Request a call back' : 'Send enquiry' }}
+                    </button>
+                    <p class="text-center text-xs text-slate-400">We'll only use your details to contact you about this property.</p>
+                  </form>
+                }
+
+                @if (phoneHref() || whatsappHref()) {
+                  <div class="mt-5 grid gap-2 border-t border-slate-100 pt-5" [class.grid-cols-2]="phoneHref() && whatsappHref()">
+                    @if (phoneHref(); as href) {
+                      <a [href]="href" class="btn-outline">
+                        <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z" />
+                        </svg>
+                        Call
+                      </a>
+                    }
+                    @if (whatsappHref(); as href) {
+                      <a [href]="href" target="_blank" rel="noopener" class="btn bg-whatsapp text-white hover:brightness-95">
+                        <svg class="size-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
+                        </svg>
+                        WhatsApp
+                      </a>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="card p-5">
+              <h2 class="text-sm font-semibold text-slate-900">Share this property</h2>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <a [href]="share().whatsapp" target="_blank" rel="noopener" class="share-btn" aria-label="Share on WhatsApp">WhatsApp</a>
+                <a [href]="share().facebook" target="_blank" rel="noopener" class="share-btn" aria-label="Share on Facebook">Facebook</a>
+                <a [href]="share().x" target="_blank" rel="noopener" class="share-btn" aria-label="Share on X">X</a>
+                <a [href]="share().linkedin" target="_blank" rel="noopener" class="share-btn" aria-label="Share on LinkedIn">LinkedIn</a>
+                <button type="button" class="share-btn" (click)="copyLink()">{{ copied() ? 'Copied ✓' : 'Copy link' }}</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Similar properties -->
+        @if (p.similar.length) {
+          <section class="border-t border-slate-200 bg-slate-50 py-12">
+            <div class="container-page">
+              <div class="flex flex-wrap items-end justify-between gap-4">
+                <h2 class="font-display text-2xl font-bold text-slate-900">Similar properties</h2>
+                <a [routerLink]="['/properties', p.parentCategory?.slug ?? p.category.slug]" class="btn-outline">
+                  More {{ p.parentCategory?.name ?? p.category.name }} properties
+                </a>
+              </div>
+              <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                @for (s of p.similar; track s.id) {
+                  <app-property-card [property]="s" />
+                }
+              </div>
+            </div>
+          </section>
+        }
+      </article>
+    }
+
+    @if (viewer(); as v) {
+      <app-lightbox [images]="v.images" [start]="v.start" (closed)="viewer.set(null)" />
+    }
+  }
+}

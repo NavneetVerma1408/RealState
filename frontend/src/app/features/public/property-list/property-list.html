@@ -1,0 +1,255 @@
+@let q = query();
+@let r = result();
+
+<!-- ========================================================================= -->
+<!-- Page header: breadcrumb, heading, type chips                              -->
+<!-- ========================================================================= -->
+<section class="border-b border-slate-200 bg-gradient-to-b from-brand-50/60 to-white">
+  <div class="container-page py-8 sm:py-10">
+    <nav class="flex flex-wrap items-center gap-1.5 text-sm text-slate-500" aria-label="Breadcrumb">
+      <a routerLink="/" class="hover:text-brand-700">Home</a>
+      <span aria-hidden="true">/</span>
+      @if (categoryMatch(); as match) {
+        <a routerLink="/properties" class="hover:text-brand-700">Properties</a>
+        @if (match.parent; as parent) {
+          <span aria-hidden="true">/</span>
+          <a [routerLink]="['/properties', parent.slug]" class="hover:text-brand-700">{{ parent.name }}</a>
+        }
+        <span aria-hidden="true">/</span>
+        <span class="font-medium text-slate-700" aria-current="page">{{ match.node.name }}</span>
+      } @else {
+        <span class="font-medium text-slate-700" aria-current="page">Properties</span>
+      }
+    </nav>
+
+    <h1 class="mt-3 font-display text-3xl font-bold text-slate-900 sm:text-4xl">{{ heading() }}</h1>
+    @if (categoryMatch()?.node?.description; as description) {
+      <p class="mt-2 max-w-3xl text-slate-600">{{ description }}</p>
+    }
+
+    @if (!categoryNotFound() && chips().length > 1) {
+      <ul class="mt-6 flex gap-2 overflow-x-auto pb-1" aria-label="Property types">
+        @for (chip of chips(); track chip.label) {
+          <li class="shrink-0">
+            <a
+              [routerLink]="chip.link"
+              [queryParams]="{ page: null }"
+              queryParamsHandling="merge"
+              class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition"
+              [class]="chip.active ? 'border-brand-600 bg-brand-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:text-brand-700'"
+              [attr.aria-current]="chip.active ? 'page' : null"
+            >
+              {{ chip.label }}
+              <span class="rounded-full px-1.5 text-xs" [class]="chip.active ? 'bg-white/20' : 'bg-slate-100 text-slate-500'">{{ chip.count }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>
+
+@if (categoryNotFound()) {
+  <!-- ======================================================================= -->
+  <!-- Unknown category slug                                                    -->
+  <!-- ======================================================================= -->
+  <section class="container-page py-20 text-center">
+    <p class="text-5xl font-bold text-brand-600">404</p>
+    <h2 class="mt-4 text-2xl font-semibold text-slate-900">We couldn't find that property type</h2>
+    <p class="mt-2 text-slate-500">It may have been renamed or removed.</p>
+    <a routerLink="/properties" class="btn-primary mt-8">Browse all properties</a>
+  </section>
+} @else {
+  <div class="container-page grid gap-8 py-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <!-- ===================================================================== -->
+    <!-- Filters                                                                -->
+    <!-- ===================================================================== -->
+    <aside [class]="showFilters() ? 'block' : 'hidden lg:block'" aria-label="Filters">
+      <div class="card space-y-5 p-5 lg:sticky lg:top-24">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold text-slate-900">Filters</h2>
+          @if (activeFilters().length) {
+            <button type="button" class="text-sm font-medium text-brand-700 hover:underline" (click)="clearFilters()">Clear all</button>
+          }
+        </div>
+
+        <form role="search" (ngSubmit)="submitSearch()">
+          <label class="form-label" for="f-q">Keyword</label>
+          <div class="relative">
+            <input
+              id="f-q"
+              name="q"
+              type="search"
+              class="form-input pr-10"
+              placeholder="Title, code or area"
+              [ngModel]="searchText()"
+              (ngModelChange)="searchText.set($event)"
+            />
+            <button type="submit" class="absolute inset-y-0 right-0 grid w-10 place-items-center text-slate-400 hover:text-brand-700" aria-label="Search">
+              <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+              </svg>
+            </button>
+          </div>
+        </form>
+
+        <div>
+          <label class="form-label" for="f-type">Property type</label>
+          <app-select inputId="f-type" emptyLabel="All property types" [options]="categoryOptions()" [ngModel]="category() ?? null" (ngModelChange)="setCategory($event)" />
+        </div>
+
+        <div>
+          <label class="form-label" for="f-city">City</label>
+          <app-select inputId="f-city" emptyLabel="All cities" [options]="cityOptions()" [ngModel]="q.city ?? null" (ngModelChange)="setCity($event)" />
+        </div>
+
+        <div>
+          <label class="form-label" for="f-locality">Locality</label>
+          <app-select
+            inputId="f-locality"
+            placeholder="Select a city first"
+            [emptyLabel]="q.city ? 'All localities' : null"
+            [options]="localityOptions()"
+            [ngModel]="q.locality ?? null"
+            (ngModelChange)="update({ locality: $event })"
+            [disabled]="!q.city"
+          />
+        </div>
+
+        <div>
+          <label class="form-label" for="f-budget">Budget</label>
+          <app-select inputId="f-budget" emptyLabel="Any budget" [options]="budgetOptions()" [ngModel]="budgetValue()" (ngModelChange)="setBudget($event)" />
+        </div>
+
+        <fieldset>
+          <legend class="form-label">Bedrooms</legend>
+          <div class="grid grid-cols-5 gap-1.5">
+            @for (b of bhkFilters; track b) {
+              <button
+                type="button"
+                class="rounded-lg border py-1.5 text-sm font-medium transition"
+                [class]="q.bhk === b ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-brand-400'"
+                [attr.aria-pressed]="q.bhk === b"
+                (click)="toggleBhk(b)"
+              >
+                {{ b === 5 ? '5+' : b }}
+              </button>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend class="form-label">Availability</legend>
+          <div class="grid gap-1.5">
+            @for (s of statusFilters; track s.label) {
+              <label class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+                <input
+                  type="radio"
+                  name="availability"
+                  class="size-4 accent-brand-600"
+                  [checked]="(q.status ?? null) === s.value"
+                  (change)="update({ status: s.value })"
+                />
+                {{ s.label }}
+              </label>
+            }
+          </div>
+        </fieldset>
+      </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- Results                                                                -->
+    <!-- ===================================================================== -->
+    <section aria-label="Results" class="min-w-0">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-slate-600" aria-live="polite">
+          @if (r && !failed()) {
+            <strong class="text-slate-900">{{ r.totalCount }}</strong> {{ r.totalCount === 1 ? 'property' : 'properties' }} found
+          } @else if (loading()) {
+            Searching…
+          }
+        </p>
+        <div class="flex items-center gap-2">
+          <button type="button" class="btn-outline lg:hidden" [attr.aria-expanded]="showFilters()" (click)="showFilters.set(!showFilters())">
+            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" />
+            </svg>
+            Filters
+            @if (activeFilters().length) {
+              <span class="rounded-full bg-brand-600 px-1.5 text-xs text-white">{{ activeFilters().length }}</span>
+            }
+          </button>
+          <app-select class="w-52" ariaLabel="Sort by" [options]="sortOptions" [ngModel]="q.sort ?? 'newest'" (ngModelChange)="update({ sort: $event === 'newest' ? null : $event })" />
+        </div>
+      </div>
+
+      @if (activeFilters().length) {
+        <ul class="mt-4 flex flex-wrap gap-2" aria-label="Active filters">
+          @for (f of activeFilters(); track f.label) {
+            <li>
+              <button
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-full bg-brand-50 py-1 pr-2 pl-3 text-sm font-medium text-brand-800 transition hover:bg-brand-100"
+                [attr.aria-label]="'Remove filter ' + f.label"
+                (click)="update(f.params)"
+              >
+                {{ f.label }}
+                <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 18 18 6M6 6l12 12" /></svg>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (failed()) {
+        <div class="mt-6 rounded-xl border border-red-200 bg-red-50 p-10 text-center">
+          <h2 class="font-semibold text-red-800">We couldn't load the properties</h2>
+          <p class="mt-1 text-sm text-red-700">Please check your connection and try again.</p>
+          <button type="button" class="btn-primary mt-5" (click)="retry()">Try again</button>
+        </div>
+      } @else if (!r) {
+        <!-- First load -->
+        <div class="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <div class="card overflow-hidden">
+              <div class="aspect-[4/3] animate-pulse bg-slate-100"></div>
+              <div class="space-y-2 p-4">
+                <div class="h-6 w-1/3 animate-pulse rounded bg-slate-200"></div>
+                <div class="h-4 w-3/4 animate-pulse rounded bg-slate-100"></div>
+                <div class="h-4 w-1/2 animate-pulse rounded bg-slate-100"></div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (r.items.length) {
+        <div class="mt-6 grid gap-6 transition-opacity sm:grid-cols-2 xl:grid-cols-3" [class.opacity-50]="loading()" [attr.aria-busy]="loading()">
+          @for (p of r.items; track p.id; let i = $index) {
+            <app-property-card [property]="p" [showFeaturedBadge]="true" [priority]="i < 3" />
+          }
+        </div>
+        <div class="mt-10">
+          <app-pagination [page]="r.page" [totalPages]="r.totalPages" />
+        </div>
+      } @else {
+        <div class="mt-6 rounded-2xl border border-dashed border-slate-300 px-6 py-16 text-center" [class.opacity-50]="loading()">
+          <div class="mx-auto grid size-14 place-items-center rounded-full bg-brand-50 text-brand-600">
+            <svg class="size-7" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+            </svg>
+          </div>
+          <h2 class="mt-4 text-lg font-semibold text-slate-900">No properties match your search</h2>
+          <p class="mt-1 text-sm text-slate-500">Try removing a filter or widening your budget.</p>
+          <div class="mt-6 flex flex-wrap justify-center gap-3">
+            @if (activeFilters().length) {
+              <button type="button" class="btn-primary" (click)="clearFilters()">Clear filters</button>
+            }
+            @if (category()) {
+              <a routerLink="/properties" class="btn-outline">View all properties</a>
+            }
+          </div>
+        </div>
+      }
+    </section>
+  </div>
+}

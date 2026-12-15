@@ -21,6 +21,7 @@ public record CategoryDto(
     string? ImageUrl,
     int DisplayOrder,
     bool IsActive,
+    bool ShowOnHome,
     int? ParentId,
     string? ParentName,
     int ChildCount,
@@ -47,6 +48,9 @@ public class SaveCategoryRequest
     public int DisplayOrder { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    /// <summary>Shown in the home page "Browse by category" section.</summary>
+    public bool ShowOnHome { get; set; } = true;
 
     /// <summary>Parent category (one level of nesting only), e.g. Residential for Apartment.</summary>
     public int? ParentId { get; set; }

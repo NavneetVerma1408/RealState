@@ -23,5 +23,7 @@ import { whatsappLink } from '../../../core/utils/share.utils';
 })
 export class WhatsappButton {
   readonly message = input('Hi, I am interested in your properties.');
-  protected readonly href = computed(() => whatsappLink(this.message()));
+  /** WhatsApp number from Website Settings (international format). */
+  readonly phone = input.required<string>();
+  protected readonly href = computed(() => whatsappLink(this.message(), this.phone()));
 }

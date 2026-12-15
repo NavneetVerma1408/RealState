@@ -24,6 +24,10 @@ public interface ILocationService
     Task<StateDto> UpdateStateAsync(int id, SaveStateRequest request, CancellationToken cancellationToken = default);
     Task DeleteStateAsync(int id, CancellationToken cancellationToken = default);
 
+    // Admin: dropdown options
+    Task<IReadOnlyList<AdminCityOptionDto>> GetCityOptionsAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<AdminLocalityOptionDto>> GetLocalityOptionsAsync(int cityId, CancellationToken cancellationToken = default);
+
     // Admin: cities
     Task<PagedResult<CityDto>> GetCitiesAsync(CityQuery query, CancellationToken cancellationToken = default);
     Task<CityDto?> GetCityAsync(int id, CancellationToken cancellationToken = default);
@@ -93,7 +97,8 @@ public class LocationService(IApplicationDbContext db) : ILocationService
     // =========================================================================
 
     public async Task<IReadOnlyList<StateDto>> GetStatesAsync(CancellationToken cancellationToken = default) =>
-        await ProjectStates(db.States).OrderBy(s => s.Name).ToListAsync(cancellationToken);
+        // Order before projecting: EF cannot translate ordering on a record built by its constructor.
+        await ProjectStates(db.States.OrderBy(s => s.Name)).ToListAsync(cancellationToken);
 
     public async Task<StateDto?> GetStateAsync(int id, CancellationToken cancellationToken = default) =>
         await ProjectStates(db.States.Where(s => s.Id == id)).FirstOrDefaultAsync(cancellationToken);
@@ -142,6 +147,23 @@ public class LocationService(IApplicationDbContext db) : ILocationService
 
     private static IQueryable<StateDto> ProjectStates(IQueryable<State> query) =>
         query.AsNoTracking().Select(s => new StateDto(s.Id, s.Name, s.Slug, s.IsActive, s.Cities.Count, s.CreatedAt, s.UpdatedAt));
+
+    // =========================================================================
+    // Admin: dropdown options
+    // =========================================================================
+
+    public async Task<IReadOnlyList<AdminCityOptionDto>> GetCityOptionsAsync(CancellationToken cancellationToken = default) =>
+        await db.Cities.AsNoTracking()
+            .OrderBy(c => c.Name).ThenBy(c => c.State.Name)
+            .Select(c => new AdminCityOptionDto(c.Id, c.StateId, c.State.Name, c.Name, c.IsActive && c.State.IsActive))
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<AdminLocalityOptionDto>> GetLocalityOptionsAsync(int cityId, CancellationToken cancellationToken = default) =>
+        await db.Localities.AsNoTracking()
+            .Where(l => l.CityId == cityId)
+            .OrderBy(l => l.Name)
+            .Select(l => new AdminLocalityOptionDto(l.Id, l.CityId, l.Name, l.IsActive))
+            .ToListAsync(cancellationToken);
 
     // =========================================================================
     // Admin: cities

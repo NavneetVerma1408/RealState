@@ -14,6 +14,8 @@ public class Category : BaseEntity
     public string? ImageUrl { get; set; }
     public int DisplayOrder { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>Shown in the home page "Browse by category" section.</summary>
+    public bool ShowOnHome { get; set; } = true;
 
     public int? ParentId { get; set; }
     public Category? Parent { get; set; }

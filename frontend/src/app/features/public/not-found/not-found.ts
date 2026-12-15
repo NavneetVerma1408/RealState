@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, RESPONSE_INIT, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { SeoService } from '../../../core/services/seo.service';
@@ -17,5 +17,8 @@ import { SeoService } from '../../../core/services/seo.service';
 export class NotFound {
   constructor() {
     inject(SeoService).set({ title: 'Page not found', noIndex: true });
+    // Real 404 status for server-rendered responses (crawlers drop the URL instead of indexing it).
+    const response = inject(RESPONSE_INIT, { optional: true });
+    if (response) response.status = 404;
   }
 }

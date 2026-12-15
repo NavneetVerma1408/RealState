@@ -107,6 +107,44 @@ namespace RealEstate.Infrastructure.Persistence.Migrations
                     b.ToTable("Amenities");
                 });
 
+            modelBuilder.Entity("RealEstate.Domain.Entities.BudgetRange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal?>("MaxPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("MinPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BudgetRanges");
+                });
+
             modelBuilder.Entity("RealEstate.Domain.Entities.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -139,6 +177,9 @@ namespace RealEstate.Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("ParentId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("ShowOnHome")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Slug")
                         .IsRequired()

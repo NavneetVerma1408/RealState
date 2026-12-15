@@ -20,6 +20,7 @@ export class AdminLayout {
     { label: 'Customers', path: '/admin/customers', exact: false },
     { label: 'Categories', path: '/admin/categories', exact: false },
     { label: 'Locations', path: '/admin/locations', exact: false },
+    { label: 'Budget Ranges', path: '/admin/budget-ranges', exact: false },
     { label: 'Amenities', path: '/admin/amenities', exact: false },
     { label: 'Reports', path: '/admin/reports', exact: false },
     { label: 'Website Settings', path: '/admin/settings', exact: false },

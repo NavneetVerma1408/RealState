@@ -2,7 +2,8 @@
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
   "cli": {
-    "packageManager": "npm"
+    "packageManager": "npm",
+    "analytics": "30fe40c2-3c48-4663-b6c4-4064a101d351"
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -68,6 +69,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "port": 4080
+          },
           "configurations": {
             "production": {
               "buildTarget": "real-estate-web:build:production"

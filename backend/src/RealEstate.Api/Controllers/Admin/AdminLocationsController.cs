@@ -53,6 +53,20 @@ public class AdminLocationsController(ILocationService locationService) : AdminC
         return NoContent();
     }
 
+    // ---- Dropdown options (unpaged) -----------------------------------------
+
+    /// <summary>Every city with its state, for admin dropdowns.</summary>
+    [HttpGet("cities/options")]
+    [ProducesResponseType<IReadOnlyList<AdminCityOptionDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetCityOptions(CancellationToken cancellationToken) =>
+        Ok(await locationService.GetCityOptionsAsync(cancellationToken));
+
+    /// <summary>Every locality of a city, for admin dropdowns.</summary>
+    [HttpGet("localities/options")]
+    [ProducesResponseType<IReadOnlyList<AdminLocalityOptionDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetLocalityOptions([FromQuery] int cityId, CancellationToken cancellationToken) =>
+        Ok(await locationService.GetLocalityOptionsAsync(cityId, cancellationToken));
+
     // ---- Cities -------------------------------------------------------------
 
     /// <summary>Paged city list, filterable by state and name. SortBy: name (default) or createdAt.</summary>
