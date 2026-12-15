@@ -1,0 +1,65 @@
+<!-- Hero banner + search -->
+<section class="relative overflow-hidden bg-gradient-to-br from-brand-800 to-brand-600 text-white">
+  <div class="container-page py-20 sm:py-28">
+    <div appReveal class="max-w-2xl">
+      <h1 class="font-display text-4xl font-bold sm:text-5xl">Find your dream property</h1>
+      <p class="mt-4 text-lg text-brand-100">Apartments, villas, independent houses, plots and commercial spaces for sale.</p>
+    </div>
+
+    <form
+      appReveal
+      [revealDelay]="0.15"
+      class="mt-10 grid gap-3 rounded-2xl bg-white p-4 text-slate-800 shadow-xl sm:grid-cols-4"
+      (ngSubmit)="onSearch()"
+    >
+      <input class="form-input" name="city" placeholder="City or locality" [(ngModel)]="search.city" />
+      <select class="form-input" name="category" [(ngModel)]="search.category">
+        <option value="">All property types</option>
+        @for (c of categories; track c.slug) {
+          <option [value]="c.slug">{{ c.name }}</option>
+        }
+      </select>
+      <select class="form-input" name="maxPrice" [(ngModel)]="search.maxPrice">
+        <option value="">Any budget</option>
+        @for (b of budgets; track b.value) {
+          <option [value]="b.value">{{ b.label }}</option>
+        }
+      </select>
+      <button type="submit" class="btn-primary">Search</button>
+    </form>
+  </div>
+</section>
+
+<!-- Categories -->
+<section class="container-page py-14">
+  <h2 appReveal class="font-display text-2xl font-bold text-slate-900">Browse by category</h2>
+  <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+    @for (c of categories; track c.slug; let i = $index) {
+      <a
+        appReveal
+        [revealDelay]="i * 0.05"
+        [routerLink]="['/properties', c.slug]"
+        class="card p-5 text-center font-medium transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md"
+        >{{ c.name }}</a
+      >
+    }
+  </div>
+</section>
+
+<!-- TODO: Featured properties (API: featured listings) -->
+<section class="container-page py-8">
+  <h2 appReveal class="font-display text-2xl font-bold text-slate-900">Featured properties</h2>
+  <p class="mt-2 text-slate-500">Property cards will load from the API.</p>
+</section>
+
+<!-- TODO: Latest properties -->
+<section class="container-page py-8">
+  <h2 appReveal class="font-display text-2xl font-bold text-slate-900">Latest properties</h2>
+  <p class="mt-2 text-slate-500">Newest available listings will load from the API.</p>
+</section>
+
+<!-- TODO: Popular locations (cities flagged IsPopular) -->
+<section class="container-page py-8">
+  <h2 appReveal class="font-display text-2xl font-bold text-slate-900">Popular locations</h2>
+  <p class="mt-2 text-slate-500">Popular cities and localities will load from the API.</p>
+</section>

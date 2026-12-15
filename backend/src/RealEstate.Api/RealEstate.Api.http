@@ -1,0 +1,19 @@
+@baseUrl = http://localhost:5080
+
+GET {{baseUrl}}/health
+
+###
+
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@realestate.local",
+  "password": "Admin@12345"
+}
+
+###
+
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{login.response.body.$.accessToken}}

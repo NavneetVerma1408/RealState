@@ -1,0 +1,20 @@
+# ---- .NET (backend) ----
+backend/**/bin/
+backend/**/obj/
+backend/.vs/
+*.user
+*.suo
+*.DotSettings.user
+backend/src/RealEstate.Api/wwwroot/uploads/*
+!backend/src/RealEstate.Api/wwwroot/uploads/.gitkeep
+appsettings.*.local.json
+
+# ---- Angular (frontend) — see frontend/.gitignore for the rest ----
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# ---- OS / IDE ----
+.DS_Store
+Thumbs.db
+.idea/
