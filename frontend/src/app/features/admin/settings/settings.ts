@@ -47,7 +47,19 @@ const FIELDS: Record<string, FieldMeta> = {
   YoutubeUrl: { label: 'YouTube URL', type: 'url' },
   LinkedInUrl: { label: 'LinkedIn URL', type: 'url' },
 
-  AboutUsContent: { label: 'About Us content', type: 'textarea', rows: 8 },
+  AboutTitle: { label: 'Page title', hint: 'Main heading of the About Us page.' },
+  AboutSubtitle: { label: 'Introduction', type: 'textarea', rows: 2, hint: 'One or two sentences under the heading; also used as the page description for search engines.' },
+  AboutImageUrl: { label: 'Photo', type: 'image', hint: 'Shown next to your story, e.g. your office or team (landscape, about 1200×900).' },
+  AboutUsContent: { label: 'Our story', type: 'textarea', rows: 8, hint: 'Leave an empty line between paragraphs.' },
+  AboutExperience: { label: 'Years of experience', hint: 'E.g. "12+". Shown with the live property figures; leave empty to hide.' },
+  AboutMission: { label: 'Our mission', type: 'textarea', rows: 3 },
+  AboutVision: { label: 'Our vision', type: 'textarea', rows: 3 },
+  AboutHighlights: {
+    label: 'Why choose us',
+    type: 'textarea',
+    rows: 6,
+    hint: 'One point per line as "Title | description", e.g. "Verified listings | Every property is checked before it goes live." Empty lines are ignored.',
+  },
 
   DefaultMetaTitle: { label: 'Default meta title', hint: 'Home page browser title and search result title.' },
   DefaultMetaDescription: { label: 'Default meta description', type: 'textarea', rows: 2 },
@@ -58,6 +70,7 @@ const GROUP_LABELS: Record<string, string> = {
   Home: 'Home page',
   Contact: 'Contact details',
   Social: 'Social links',
+  About: 'About Us page',
   Content: 'Page content',
   Seo: 'SEO',
 };
@@ -116,7 +129,7 @@ const GROUP_LABELS: Record<string, string> = {
           </section>
         }
 
-        <div class="sticky bottom-0 -mx-4 flex justify-end border-t border-slate-200 bg-slate-100/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6">
+        <div class="sticky -bottom-4 -mx-4 -mb-4 flex sm:-bottom-6 sm:-mb-6 justify-end border-t border-slate-200 bg-slate-100/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6">
           <button type="submit" class="btn-primary" [disabled]="saving() || form.pristine">{{ saving() ? 'Saving…' : 'Save settings' }}</button>
         </div>
       </form>

@@ -23,6 +23,7 @@ public interface IPropertyService
 
     // Admin
     Task<PagedResult<AdminPropertyListItemDto>> GetAdminListAsync(AdminPropertyQuery query, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PropertyOptionDto>> GetOptionsAsync(CancellationToken cancellationToken = default);
     Task<AdminPropertyDto?> GetAsync(int id, CancellationToken cancellationToken = default);
     Task<AdminPropertyDto> CreateAsync(SavePropertyRequest request, CancellationToken cancellationToken = default);
     Task<AdminPropertyDto> UpdateAsync(int id, SavePropertyRequest request, CancellationToken cancellationToken = default);
@@ -224,6 +225,12 @@ public class PropertyService(IApplicationDbContext db, IFileStorageService fileS
                 p.Images.Count, p.ViewCount, p.CreatedAt, p.UpdatedAt))
             .ToPagedResultAsync(query, cancellationToken);
     }
+
+    public async Task<IReadOnlyList<PropertyOptionDto>> GetOptionsAsync(CancellationToken cancellationToken = default) =>
+        await db.Properties.AsNoTracking()
+            .OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id)
+            .Select(p => new PropertyOptionDto(p.Id, p.PropertyCode, p.Title, p.Locality.Name, p.City.Name, p.Status, p.IsPublished))
+            .ToListAsync(cancellationToken);
 
     public async Task<AdminPropertyDto?> GetAsync(int id, CancellationToken cancellationToken = default)
     {

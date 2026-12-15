@@ -26,6 +26,7 @@ import {
 } from '../../../../core/models/property.models';
 import { AdminApi } from '../../../../core/services/admin-api.service';
 import { apiErrorMessage } from '../../../../core/utils/api.utils';
+import { AmenityIconComponent } from '../../../../shared/components/amenity-icon/amenity-icon';
 import { SelectField, SelectOption } from '../../../../shared/components/select/select';
 import { PricePipe } from '../../../../shared/pipes/price.pipe';
 import { PropertyImages } from './property-images';
@@ -33,7 +34,7 @@ import { PropertyImages } from './property-images';
 /** Add / edit property. Photos are managed on the edit page once the property exists. */
 @Component({
   selector: 'app-property-form',
-  imports: [ReactiveFormsModule, RouterLink, PricePipe, PropertyImages, SelectField],
+  imports: [ReactiveFormsModule, RouterLink, PricePipe, PropertyImages, SelectField, AmenityIconComponent],
   templateUrl: './property-form.html',
 })
 export class PropertyForm {

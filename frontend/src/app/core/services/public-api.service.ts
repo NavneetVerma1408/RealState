@@ -4,7 +4,8 @@ import { Observable, catchError, shareReplay, throwError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { PagedResult } from '../models/api.models';
-import { HomePage, LocalityOption, PublicCategory, SearchOptions, SiteSettings } from '../models/home.models';
+import { CreateContactMessageRequest } from '../models/enquiry.models';
+import { HomePage, HomeStats, LocalityOption, PublicCategory, SearchOptions, SiteSettings } from '../models/home.models';
 import { CreateEnquiryRequest, PropertyDetail, PropertySearchQuery, PropertySummary } from '../models/property.models';
 import { toHttpParams } from '../utils/api.utils';
 
@@ -16,6 +17,11 @@ export class PublicApi {
 
   getHome(): Observable<HomePage> {
     return this.http.get<HomePage>(`${this.base}/home`);
+  }
+
+  /** Live figures: listed / sold properties, cities and localities. */
+  getStats(): Observable<HomeStats> {
+    return this.http.get<HomeStats>(`${this.base}/stats`);
   }
 
   getSettings(): Observable<SiteSettings> {
@@ -57,5 +63,9 @@ export class PublicApi {
 
   createEnquiry(request: CreateEnquiryRequest): Observable<{ id: number }> {
     return this.http.post<{ id: number }>(`${this.base}/enquiries`, request);
+  }
+
+  sendContactMessage(request: CreateContactMessageRequest): Observable<void> {
+    return this.http.post<void>(`${this.base}/contact`, request);
   }
 }

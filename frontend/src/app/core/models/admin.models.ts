@@ -141,6 +141,27 @@ export interface AmenityOption {
   icon: string | null;
 }
 
+/** Admin list row (mirrors AmenityDto). */
+export interface Amenity {
+  id: number;
+  name: string;
+  /** Icon key from AMENITY_ICONS; empty = guessed from the name. */
+  icon: string | null;
+  displayOrder: number;
+  isActive: boolean;
+  /** Properties using it (deleted ones included). */
+  propertyCount: number;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+export interface SaveAmenityRequest {
+  name: string;
+  icon: string | null;
+  displayOrder: number;
+  isActive: boolean;
+}
+
 // ---- Properties -------------------------------------------------------------
 
 export interface AdminPropertyListItem {

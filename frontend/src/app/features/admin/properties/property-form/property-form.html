@@ -190,13 +190,17 @@
           <legend class="form-label">Amenities</legend>
           <div class="grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
             @for (a of amenities(); track a.id) {
-              <label class="flex items-center gap-2 text-sm">
+              <label
+                class="flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition"
+                [class]="hasAmenity(a.id) ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-slate-200 text-slate-700 hover:border-slate-300'"
+              >
                 <input
                   type="checkbox"
                   class="size-4 accent-brand-600"
                   [checked]="hasAmenity(a.id)"
                   (change)="toggleAmenity(a.id, $any($event.target).checked)"
                 />
+                <app-amenity-icon class="size-4 text-brand-600" [icon]="a.icon" [name]="a.name" />
                 {{ a.name }}
               </label>
             }
@@ -242,7 +246,7 @@
       </div>
     </section>
 
-    <div class="sticky bottom-0 -mx-4 flex justify-end gap-3 border-t border-slate-200 bg-slate-100/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6">
+    <div class="sticky -bottom-4 -mx-4 -mb-4 flex sm:-bottom-6 sm:-mb-6 justify-end gap-3 border-t border-slate-200 bg-slate-100/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6">
       <a routerLink="/admin/properties" class="btn-outline">Cancel</a>
       <button type="submit" class="btn-primary" [disabled]="saving()">
         {{ saving() ? 'Saving…' : isEdit() ? 'Save changes' : 'Create property' }}

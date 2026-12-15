@@ -1,8 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { SiteService } from '../../core/services/site.service';
+import { SmoothScroll } from '../../core/services/smooth-scroll.service';
 import { WhatsappButton } from '../../shared/components/whatsapp-button/whatsapp-button';
 import { MediaUrlPipe } from '../../shared/pipes/media-url.pipe';
 
@@ -68,5 +69,10 @@ export class PublicLayout {
 
   constructor() {
     this.site.load();
+
+    // Smooth scrolling on the public site only (browser only; the admin panel keeps native scrolling).
+    const smoothScroll = inject(SmoothScroll);
+    afterNextRender(() => smoothScroll.enable());
+    inject(DestroyRef).onDestroy(() => smoothScroll.disable());
   }
 }

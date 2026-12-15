@@ -3,6 +3,8 @@ using RealEstate.Application.Features.Amenities;
 using RealEstate.Application.Features.Auth;
 using RealEstate.Application.Features.BudgetRanges;
 using RealEstate.Application.Features.Categories;
+using RealEstate.Application.Features.ContactMessages;
+using RealEstate.Application.Features.Customers;
 using RealEstate.Application.Features.Enquiries;
 using RealEstate.Application.Features.Home;
 using RealEstate.Application.Features.Locations;
@@ -24,6 +26,8 @@ public static class DependencyInjection
         services.AddScoped<IPropertyService, PropertyService>();
         services.AddScoped<IHomeService, HomeService>();
         services.AddScoped<IEnquiryService, EnquiryService>();
+        services.AddScoped<ICustomerService, CustomerService>();
+        services.AddScoped<IContactMessageService, ContactMessageService>();
 
         // Register feature services here as modules are built
         // (Enquiries, Customers, Reports).

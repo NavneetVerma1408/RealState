@@ -9,11 +9,13 @@ import {
   AdminProperty,
   AdminPropertyListItem,
   AdminPropertyQuery,
+  Amenity,
   AmenityOption,
   BudgetRange,
   Category,
   City,
   Locality,
+  SaveAmenityRequest,
   SaveBudgetRangeRequest,
   SaveCategoryRequest,
   SaveCityRequest,
@@ -24,6 +26,19 @@ import {
   State,
 } from '../models/admin.models';
 import { PagedResult } from '../models/api.models';
+import {
+  AdminCreateEnquiryRequest,
+  ContactMessage,
+  ContactMessageQuery,
+  CustomerDetail,
+  CustomerListItem,
+  Enquiry,
+  EnquiryQuery,
+  EnquirySummary,
+  PropertyOption,
+  SaveCustomerRequest,
+  UpdateEnquiryRequest,
+} from '../models/enquiry.models';
 import { PropertyImage, PropertyImageType } from '../models/property.models';
 import { toHttpParams } from '../utils/api.utils';
 
@@ -133,6 +148,18 @@ export class AdminApi {
   getAmenityOptions(): Observable<AmenityOption[]> {
     return this.http.get<AmenityOption[]>(`${this.publicBase}/amenities`);
   }
+  getAmenities(): Observable<Amenity[]> {
+    return this.http.get<Amenity[]>(`${this.base}/amenities`);
+  }
+  createAmenity(body: SaveAmenityRequest): Observable<Amenity> {
+    return this.http.post<Amenity>(`${this.base}/amenities`, body);
+  }
+  updateAmenity(id: number, body: SaveAmenityRequest): Observable<Amenity> {
+    return this.http.put<Amenity>(`${this.base}/amenities/${id}`, body);
+  }
+  deleteAmenity(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/amenities/${id}`);
+  }
 
   // ---- Properties -----------------------------------------------------------
 
@@ -180,6 +207,55 @@ export class AdminApi {
   }
   deletePropertyImage(id: number, imageId: number): Observable<PropertyImage[]> {
     return this.http.delete<PropertyImage[]>(`${this.base}/properties/${id}/images/${imageId}`);
+  }
+
+  getPropertyOptions(): Observable<PropertyOption[]> {
+    return this.http.get<PropertyOption[]>(`${this.base}/properties/options`);
+  }
+
+  // ---- Enquiries ------------------------------------------------------------
+
+  getEnquiries(query: EnquiryQuery): Observable<PagedResult<Enquiry>> {
+    return this.http.get<PagedResult<Enquiry>>(`${this.base}/enquiries`, { params: toHttpParams(query) });
+  }
+  getEnquirySummary(): Observable<EnquirySummary> {
+    return this.http.get<EnquirySummary>(`${this.base}/enquiries/summary`);
+  }
+  getEnquiry(id: number): Observable<Enquiry> {
+    return this.http.get<Enquiry>(`${this.base}/enquiries/${id}`);
+  }
+  createEnquiry(body: AdminCreateEnquiryRequest): Observable<Enquiry> {
+    return this.http.post<Enquiry>(`${this.base}/enquiries`, body);
+  }
+  updateEnquiry(id: number, body: UpdateEnquiryRequest): Observable<Enquiry> {
+    return this.http.put<Enquiry>(`${this.base}/enquiries/${id}`, body);
+  }
+  deleteEnquiry(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/enquiries/${id}`);
+  }
+
+  // ---- Customers ------------------------------------------------------------
+
+  getCustomers(query: { page?: number; pageSize?: number; search?: string }): Observable<PagedResult<CustomerListItem>> {
+    return this.http.get<PagedResult<CustomerListItem>>(`${this.base}/customers`, { params: toHttpParams(query) });
+  }
+  getCustomer(id: number): Observable<CustomerDetail> {
+    return this.http.get<CustomerDetail>(`${this.base}/customers/${id}`);
+  }
+  updateCustomer(id: number, body: SaveCustomerRequest): Observable<CustomerDetail> {
+    return this.http.put<CustomerDetail>(`${this.base}/customers/${id}`, body);
+  }
+
+  // ---- Contact messages -----------------------------------------------------
+
+  getContactMessages(query: ContactMessageQuery): Observable<PagedResult<ContactMessage>> {
+    return this.http.get<PagedResult<ContactMessage>>(`${this.base}/contact-messages`, { params: toHttpParams(query) });
+  }
+  setContactMessageRead(id: number, isRead: boolean): Observable<ContactMessage> {
+    return this.http.put<ContactMessage>(`${this.base}/contact-messages/${id}/read`, { isRead });
+  }
+  deleteContactMessage(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/contact-messages/${id}`);
   }
 
   // ---- Settings -------------------------------------------------------------

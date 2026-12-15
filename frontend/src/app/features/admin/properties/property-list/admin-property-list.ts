@@ -17,6 +17,7 @@ const PAGE_SIZE = 20;
 /** Properties: search / filter, quick featured toggle, edit and (soft) delete. */
 @Component({
   selector: 'app-admin-property-list',
+  host: { class: 'admin-page' },
   imports: [FormsModule, RouterLink, Pager, MediaUrlPipe, PricePipe, SelectField],
   template: `
     <div class="flex flex-wrap items-center justify-between gap-4">
@@ -38,9 +39,10 @@ const PAGE_SIZE = 20;
       <p class="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ error() }}</p>
     }
 
-    <div class="card mt-4 overflow-x-auto">
+    <div class="admin-table-card mt-4">
+      <div class="admin-table-scroll">
       <table class="w-full text-left text-sm">
-        <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+        <thead class="admin-thead">
           <tr>
             <th class="px-4 py-3">Property</th>
             <th class="px-4 py-3">Location</th>
@@ -107,6 +109,7 @@ const PAGE_SIZE = 20;
           }
         </tbody>
       </table>
+      </div>
       @if (result(); as r) {
         <app-pager [page]="r.page" [pageSize]="r.pageSize" [totalCount]="r.totalCount" [totalPages]="r.totalPages" (pageChange)="load($event)" />
       }

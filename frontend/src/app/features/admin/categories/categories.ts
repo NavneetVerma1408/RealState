@@ -12,6 +12,7 @@ import { MediaUrlPipe } from '../../../shared/pipes/media-url.pipe';
 /** Categories: parent / sub-category tree, image, order, active and "show on home" flags. */
 @Component({
   selector: 'app-categories',
+  host: { class: 'admin-page' },
   imports: [ReactiveFormsModule, Modal, ImageUpload, MediaUrlPipe, SelectField],
   template: `
     <div class="flex flex-wrap items-center justify-between gap-4">
@@ -26,9 +27,10 @@ import { MediaUrlPipe } from '../../../shared/pipes/media-url.pipe';
       <p class="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ error() }}</p>
     }
 
-    <div class="card mt-6 overflow-x-auto">
+    <div class="admin-table-card mt-6">
+      <div class="admin-table-scroll">
       <table class="w-full text-left text-sm">
-        <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+        <thead class="admin-thead">
           <tr>
             <th class="px-4 py-3">Category</th>
             <th class="px-4 py-3">Slug</th>
@@ -85,6 +87,7 @@ import { MediaUrlPipe } from '../../../shared/pipes/media-url.pipe';
           }
         </tbody>
       </table>
+      </div>
     </div>
 
     @if (editing(); as current) {

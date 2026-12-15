@@ -20,6 +20,8 @@ import { SeoService } from '../../../core/services/seo.service';
 import { SiteService } from '../../../core/services/site.service';
 import { apiErrorMessage } from '../../../core/utils/api.utils';
 import { formatPrice, mapEmbedUrl, shareLinks, whatsappLink } from '../../../core/utils/share.utils';
+import { loadVisitorDetails, saveVisitorDetails } from '../../../core/utils/visitor.utils';
+import { AmenityIconComponent } from '../../../shared/components/amenity-icon/amenity-icon';
 import { Lightbox, LightboxImage } from '../../../shared/components/lightbox/lightbox';
 import { PropertyCard } from '../../../shared/components/property-card/property-card';
 import { MediaUrlPipe } from '../../../shared/pipes/media-url.pipe';
@@ -47,7 +49,7 @@ function today(): string {
 /** Property details page: /property/:slug. Everything comes from GET /api/properties/{slug}. */
 @Component({
   selector: 'app-property-detail',
-  imports: [RouterLink, ReactiveFormsModule, DatePipe, DecimalPipe, MediaUrlPipe, PricePipe, PropertyCard, Lightbox],
+  imports: [RouterLink, ReactiveFormsModule, DatePipe, DecimalPipe, MediaUrlPipe, PricePipe, PropertyCard, Lightbox, AmenityIconComponent],
   templateUrl: './property-detail.html',
 })
 export class PropertyDetailPage {
@@ -302,6 +304,8 @@ export class PropertyDetailPage {
         next: () => {
           this.sending.set(false);
           this.sent.set(true);
+          // Pre-fill the next enquiry / contact form on this device.
+          saveVisitorDetails({ fullName: v.fullName.trim(), phone: v.phone.trim(), email: v.email.trim() });
         },
         error: (err) => {
           this.sending.set(false);
@@ -316,6 +320,9 @@ export class PropertyDetailPage {
     this.sent.set(false);
     this.enquiryError.set(null);
     this.form.reset();
+    // Details remembered from an earlier enquiry (browser only; null during server rendering).
+    const visitor = loadVisitorDetails();
+    if (visitor) this.form.patchValue(visitor);
   }
 
   // ---- Helpers ------------------------------------------------------------------

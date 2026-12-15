@@ -9,6 +9,7 @@ type Tab = 'cities' | 'localities' | 'states';
 /** States, cities and localities. Popular cities / localities appear on the home page. */
 @Component({
   selector: 'app-locations',
+  host: { class: 'admin-page' },
   imports: [StatesTab, CitiesTab, LocalitiesTab],
   template: `
     <h1 class="text-2xl font-semibold text-slate-900">Locations</h1>
@@ -31,7 +32,7 @@ type Tab = 'cities' | 'localities' | 'states';
       }
     </div>
 
-    <div class="mt-6">
+    <div class="admin-page mt-6">
       @switch (tab()) {
         @case ('states') { <app-states-tab /> }
         @case ('cities') { <app-cities-tab /> }

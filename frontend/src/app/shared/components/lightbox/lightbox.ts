@@ -1,5 +1,7 @@
 import { DOCUMENT, Component, ElementRef, afterNextRender, inject, input, linkedSignal, output, viewChild } from '@angular/core';
 
+import { SmoothScroll } from '../../../core/services/smooth-scroll.service';
+
 import { MediaUrlPipe } from '../../pipes/media-url.pipe';
 
 export interface LightboxImage {
@@ -96,13 +98,18 @@ export class Lightbox {
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
 
   constructor() {
-    // Lock page scroll while open; focus the dialog so keyboard users land inside it.
+    // Lock page scroll while open (native and smooth); focus the dialog so keyboard users land inside it.
     const body = inject(DOCUMENT).body;
+    const smoothScroll = inject(SmoothScroll);
     afterNextRender(() => {
       const previous = body.style.overflow;
       body.style.overflow = 'hidden';
+      smoothScroll.stop();
       this.dialog().nativeElement.focus();
-      this.restore = () => (body.style.overflow = previous);
+      this.restore = () => {
+        body.style.overflow = previous;
+        smoothScroll.start();
+      };
     });
   }
 

@@ -38,7 +38,14 @@ public static class SiteSettingKeys
     public const string YoutubeUrl = "YoutubeUrl";
     public const string LinkedInUrl = "LinkedInUrl";
 
+    public const string AboutTitle = "AboutTitle";
+    public const string AboutSubtitle = "AboutSubtitle";
+    public const string AboutImageUrl = "AboutImageUrl";
     public const string AboutUsContent = "AboutUsContent";
+    public const string AboutExperience = "AboutExperience";
+    public const string AboutMission = "AboutMission";
+    public const string AboutVision = "AboutVision";
+    public const string AboutHighlights = "AboutHighlights";
 
     public const string DefaultMetaTitle = "DefaultMetaTitle";
     public const string DefaultMetaDescription = "DefaultMetaDescription";
@@ -75,7 +82,18 @@ public static class SiteSettingKeys
         new(YoutubeUrl, "Social", ""),
         new(LinkedInUrl, "Social", ""),
 
-        new(AboutUsContent, "Content", ""),
+        new(AboutTitle, "About", "About us"),
+        new(AboutSubtitle, "About", "Helping families and businesses buy the right property, with verified listings and honest advice."),
+        new(AboutImageUrl, "About", ""),
+        new(AboutUsContent, "About", ""),
+        new(AboutExperience, "About", ""),
+        new(AboutMission, "About", ""),
+        new(AboutVision, "About", ""),
+        new(AboutHighlights, "About",
+            "Verified listings | Every property is checked for ownership documents, approvals and RERA registration before it goes live.\n" +
+            "Local expertise | We know the neighbourhoods, prices and builders, so you get advice that fits your budget.\n" +
+            "Transparent pricing | No hidden charges: you see the real price and every cost up front.\n" +
+            "End-to-end support | From the first site visit to registration and handover, we stay with you."),
 
         new(DefaultMetaTitle, "Seo", "Buy Properties | Real Estate"),
         new(DefaultMetaDescription, "Seo", "Find apartments, villas, plots and commercial properties for sale."),

@@ -37,6 +37,10 @@ public class SiteSettingService(IApplicationDbContext db) : ISiteSettingService
             .Select(s => new SiteSettingDto(s.Key, s.Value, s.Group))
             .ToListAsync(cancellationToken);
 
+        // The definitions decide the group (so a key can move to another section of the admin form).
+        var groups = SiteSettingKeys.All.ToDictionary(d => d.Key, d => d.Group);
+        settings = settings.Select(s => groups.TryGetValue(s.Key, out var group) ? s with { Group = group } : s).ToList();
+
         // Keep the order of the definitions, so the admin form is grouped sensibly.
         var order = SiteSettingKeys.All.Select((d, i) => (d.Key, i)).ToDictionary(x => x.Key, x => x.i);
         return settings.OrderBy(s => order.GetValueOrDefault(s.Key, int.MaxValue)).ThenBy(s => s.Key).ToList();

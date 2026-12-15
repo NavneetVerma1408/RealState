@@ -123,13 +123,19 @@ To be implemented in the feature services: hide `Sold` properties from the defau
 | Locations | `GET api/locations/states`, `GET api/locations/cities?stateId=`, `GET api/locations/cities/{id}/localities`, `GET api/locations/popular` | CRUD `states`; paged CRUD `cities?stateId=&search=`, `localities?cityId=&search=` |
 | Amenities | `GET api/amenities` | CRUD `amenities` |
 | Home page | `GET api/home` (settings, stats, home categories, search options, featured, latest, popular locations in one call) | — |
+| Stats | `GET api/stats` (listed / sold properties, cities, localities; used by the About Us page) | — |
 | Settings | `GET api/settings` (key → value) | `GET` / `PUT settings` (`{ values: { key: value } }`) |
 | Budget ranges | `GET api/budget-ranges` | CRUD `budget-ranges` |
 | Properties | `GET api/properties?q=&category=&city=&locality=&minPrice=&maxPrice=&bhk=&status=&sort=&page=` (Sold hidden unless `status=Sold`); `GET api/properties/{slug}` (details, images, amenities, similar; counts a view; 404 when unpublished); `GET api/search-options` (category tree, cities, budget ranges for the listing filters) | Paged CRUD `properties` (soft delete); `PUT properties/{id}/featured`, `PUT properties/featured/order` |
 | Property images | — | `POST properties/{id}/images` (multipart `files`, `imageType`), `PUT …/images/{imageId}`, `PUT …/images/{imageId}/cover`, `PUT …/images/order`, `DELETE …/images/{imageId}` |
-| Enquiries | `POST api/enquiries` (`General` / `SiteVisit` / `CallBack`; customer matched on phone or created; rate limited to 10 per 10 min per IP; honeypot field `website`) | — |
+| Enquiries | `POST api/enquiries` (`General` / `SiteVisit` / `CallBack`; customer matched on phone or created; honeypot field `website`) | Paged `enquiries?search=&status=&type=&propertyId=&customerId=&from=&to=`; `GET enquiries/summary` (counts per status + unread messages); `GET`/`PUT`/`DELETE enquiries/{id}` (status, visit date, notes); `POST enquiries` (logged by the team: phone, walk-in…) |
+| Customers | — | Paged `customers?search=`; `GET customers/{id}` (with enquiry history); `PUT customers/{id}` |
+| Contact messages | `POST api/contact` (Contact Us form; honeypot field `website`) | Paged `contact-messages?search=&isRead=`; `PUT contact-messages/{id}/read`; `DELETE contact-messages/{id}` |
 | Uploads | — | `POST uploads` (multipart `file`, `folder` = categories / cities / site) → `{ url }` |
-| Dropdowns | — | `GET cities/options`, `GET localities/options?cityId=` |
+| Dropdowns | — | `GET cities/options`, `GET localities/options?cityId=`, `GET properties/options` |
+
+Public forms (`api/enquiries`, `api/contact`) share a rate limit of 10 submissions per 10 minutes per client IP. Behind a reverse proxy, enable forwarded headers (`UseForwardedHeaders`) so the limit applies per visitor rather than to the proxy's IP.
+Timestamps are returned in UTC with a trailing `Z` (e.g. `2026-12-15T10:30:00Z`).
 
 Errors are ProblemDetails: 400 validation, 404 not found, 409 conflict (duplicate slug or name, or a record still in use).
 Lookups in use by properties (soft-deleted ones included) cannot be deleted: deactivate them instead.
@@ -143,5 +149,5 @@ Public property counts include only published properties that are not sold.
 4. ~~Website settings API; home page and its admin pages (categories, locations, budget ranges,
    properties, featured, settings).~~ Done.
 5. ~~Public property list (`/properties`, `/properties/{category}`) and property detail (`/property/{slug}`) pages.~~ Done.
-6. ~~Enquiry API; customer upsert by phone.~~ Done. Contact-us API still to do.
-7. Admin pages for enquiries and customers (enquiries are already being saved), amenities; dashboard stats, reports.
+6. ~~Enquiry module: website enquiry + Contact Us forms, admin enquiries (status workflow, notes, manual entry), contact messages, customers.~~ Done.
+7. Admin pages for amenities; dashboard stats, reports. Email / WhatsApp notifications to the team on new enquiries.

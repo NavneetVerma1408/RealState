@@ -19,6 +19,12 @@ public class AdminPropertiesController(IPropertyService propertyService) : Admin
     public async Task<IActionResult> GetAll([FromQuery] AdminPropertyQuery query, CancellationToken cancellationToken) =>
         Ok(await propertyService.GetAdminListAsync(query, cancellationToken));
 
+    /// <summary>Every property (id, code, title, location) for dropdowns, newest first.</summary>
+    [HttpGet("options")]
+    [ProducesResponseType<IReadOnlyList<PropertyOptionDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetOptions(CancellationToken cancellationToken) =>
+        Ok(await propertyService.GetOptionsAsync(cancellationToken));
+
     [HttpGet("{id:int}")]
     [ProducesResponseType<AdminPropertyDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

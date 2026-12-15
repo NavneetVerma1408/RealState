@@ -12,6 +12,7 @@ import { PricePipe } from '../../../shared/pipes/price.pipe';
 /** Budget options of the home page search ("Under ₹50 L", "₹1 Cr – ₹2 Cr", ...). */
 @Component({
   selector: 'app-budget-ranges',
+  host: { class: 'admin-page' },
   imports: [ReactiveFormsModule, Modal, PricePipe],
   template: `
     <div class="flex flex-wrap items-center justify-between gap-4">
@@ -26,9 +27,10 @@ import { PricePipe } from '../../../shared/pipes/price.pipe';
       <p class="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ error() }}</p>
     }
 
-    <div class="card mt-6 overflow-x-auto">
+    <div class="admin-table-card mt-6">
+      <div class="admin-table-scroll">
       <table class="w-full text-left text-sm">
-        <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+        <thead class="admin-thead">
           <tr>
             <th class="px-4 py-3">Label</th>
             <th class="px-4 py-3">Minimum</th>
@@ -60,6 +62,7 @@ import { PricePipe } from '../../../shared/pipes/price.pipe';
           }
         </tbody>
       </table>
+      </div>
     </div>
 
     @if (editing(); as current) {

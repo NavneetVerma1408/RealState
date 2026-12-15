@@ -120,6 +120,9 @@ public record AdminPropertyListItemDto(
     DateTime CreatedAt,
     DateTime? UpdatedAt);
 
+/// <summary>Light property entry for admin dropdowns (e.g. logging an enquiry).</summary>
+public record PropertyOptionDto(int Id, string PropertyCode, string Title, string LocalityName, string CityName, PropertyStatus Status, bool IsPublished);
+
 public record PropertyImageDto(int Id, string Url, string? Caption, PropertyImageType ImageType, bool IsCover, int DisplayOrder);
 
 public record AdminPropertyDto(

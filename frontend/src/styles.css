@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Smooth scrolling (Lenis): required base rules. */
+@import "lenis/dist/lenis.css";
 
 /* ---- Design tokens (Tailwind v4 theme) ---------------------------------- */
 @theme {
@@ -27,8 +29,12 @@
 
 /* ---- Base ---------------------------------------------------------------- */
 @layer base {
-  html {
-    scroll-behavior: smooth;
+  /* Native smooth scrolling for #anchor jumps only when Lenis is not running
+     (Lenis animates the scroll itself) and the visitor has not asked for reduced motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.lenis) {
+      scroll-behavior: smooth;
+    }
   }
 
   body {
@@ -74,4 +80,27 @@
 @utility share-btn {
   @apply inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700
     transition hover:border-brand-300 hover:text-brand-700;
+}
+
+/* ---- Admin list pages --------------------------------------------------------------
+   On large screens the admin content area has a fixed height; a list page fills it and
+   only its table scrolls (sticky column headings, pager pinned below). Small screens
+   scroll normally. Structure:
+     <host class="admin-page">  …title, filters…
+       <div class="admin-table-card"> <div class="admin-table-scroll"><table><thead class="admin-thead"> … </div> <app-pager/> </div>
+*/
+@utility admin-page {
+  @apply flex flex-col lg:min-h-0 lg:flex-1;
+}
+
+@utility admin-table-card {
+  @apply card flex flex-col overflow-hidden lg:min-h-72 lg:flex-1;
+}
+
+@utility admin-table-scroll {
+  @apply overflow-auto overscroll-contain lg:min-h-0 lg:flex-1;
+}
+
+@utility admin-thead {
+  @apply sticky top-0 z-10 bg-slate-50 text-xs text-slate-500 uppercase shadow-[inset_0_-1px_0_#e2e8f0];
 }

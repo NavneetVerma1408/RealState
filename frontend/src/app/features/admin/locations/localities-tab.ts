@@ -13,6 +13,7 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-localities-tab',
+  host: { class: 'admin-page' },
   imports: [ReactiveFormsModule, FormsModule, Modal, Pager, SelectField],
   template: `
     <div class="flex flex-wrap items-end justify-between gap-3">
@@ -34,9 +35,10 @@ const PAGE_SIZE = 20;
       <p class="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ error() }}</p>
     }
 
-    <div class="card mt-4 overflow-x-auto">
+    <div class="admin-table-card mt-4">
+      <div class="admin-table-scroll">
       <table class="w-full text-left text-sm">
-        <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+        <thead class="admin-thead">
           <tr>
             <th class="px-4 py-3">Locality</th>
             <th class="px-4 py-3">City</th>
@@ -74,6 +76,7 @@ const PAGE_SIZE = 20;
           }
         </tbody>
       </table>
+      </div>
       @if (result(); as r) {
         <app-pager [page]="r.page" [pageSize]="r.pageSize" [totalCount]="r.totalCount" [totalPages]="r.totalPages" (pageChange)="load($event)" />
       }

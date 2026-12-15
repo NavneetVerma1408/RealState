@@ -193,11 +193,7 @@
                   @for (a of p.amenities; track a.id) {
                     <li class="flex items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-700">
                       <span class="grid size-7 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600">
-                        @if (a.icon) {
-                          <span class="text-sm" aria-hidden="true">{{ a.icon }}</span>
-                        } @else {
-                          <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
-                        }
+                        <app-amenity-icon class="size-4" [icon]="a.icon" [name]="a.name" />
                       </span>
                       {{ a.name }}
                     </li>

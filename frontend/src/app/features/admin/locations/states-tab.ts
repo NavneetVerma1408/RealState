@@ -8,6 +8,7 @@ import { Modal } from '../../../shared/components/modal/modal';
 
 @Component({
   selector: 'app-states-tab',
+  host: { class: 'admin-page' },
   imports: [ReactiveFormsModule, Modal],
   template: `
     <div class="flex justify-end">
@@ -16,9 +17,10 @@ import { Modal } from '../../../shared/components/modal/modal';
     @if (error()) {
       <p class="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ error() }}</p>
     }
-    <div class="card mt-4 overflow-x-auto">
+    <div class="admin-table-card mt-4">
+      <div class="admin-table-scroll">
       <table class="w-full text-left text-sm">
-        <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+        <thead class="admin-thead">
           <tr>
             <th class="px-4 py-3">State</th>
             <th class="px-4 py-3">Slug</th>
@@ -52,6 +54,7 @@ import { Modal } from '../../../shared/components/modal/modal';
           }
         </tbody>
       </table>
+      </div>
     </div>
 
     @if (editing(); as current) {

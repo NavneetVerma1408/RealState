@@ -35,6 +35,8 @@ public interface IHomeService
 {
     Task<HomePageDto> GetAsync(CancellationToken cancellationToken = default);
     Task<SearchOptionsDto> GetSearchOptionsAsync(CancellationToken cancellationToken = default);
+    /// <summary>Live figures (listed, sold, cities, localities) for the home and About Us pages.</summary>
+    Task<HomeStatsDto> GetStatsAsync(CancellationToken cancellationToken = default);
 }
 
 public class HomeService(
@@ -73,7 +75,7 @@ public class HomeService(
             await locationService.GetActiveCitiesAsync(null, cancellationToken),
             await budgetRangeService.GetActiveAsync(cancellationToken));
 
-    private async Task<HomeStatsDto> GetStatsAsync(CancellationToken cancellationToken)
+    public async Task<HomeStatsDto> GetStatsAsync(CancellationToken cancellationToken = default)
     {
         var listed = db.Properties.Where(PropertyVisibility.IsPubliclyListed);
         return new HomeStatsDto(

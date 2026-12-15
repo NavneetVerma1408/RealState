@@ -52,6 +52,12 @@ public class HomeController(
         return property is null ? NotFound() : Ok(property);
     }
 
+    /// <summary>Live figures: listed and sold properties, cities and localities with listings.</summary>
+    [HttpGet("stats")]
+    [ProducesResponseType<HomeStatsDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetStats(CancellationToken cancellationToken) =>
+        Ok(await homeService.GetStatsAsync(cancellationToken));
+
     /// <summary>Filter options for the property listing pages: category tree, cities, budget ranges.</summary>
     [HttpGet("search-options")]
     [ProducesResponseType<SearchOptionsDto>(StatusCodes.Status200OK)]

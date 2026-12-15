@@ -12,6 +12,7 @@ import { PricePipe } from '../../../shared/pipes/price.pipe';
 /** Choose and order the properties shown in the home page "Featured properties" section. */
 @Component({
   selector: 'app-featured',
+  host: { class: 'flex flex-col xl:min-h-0 xl:flex-1' },
   imports: [FormsModule, RouterLink, MediaUrlPipe, PricePipe],
   template: `
     <h1 class="text-2xl font-semibold text-slate-900">Featured Properties</h1>
@@ -24,11 +25,11 @@ import { PricePipe } from '../../../shared/pipes/price.pipe';
       <p class="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ error() }}</p>
     }
 
-    <div class="mt-6 grid gap-6 xl:grid-cols-5">
+    <div class="mt-6 grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-5">
       <!-- Current featured list -->
-      <section class="card xl:col-span-3">
+      <section class="card flex flex-col overflow-hidden xl:col-span-3 xl:min-h-0">
         <h2 class="border-b border-slate-200 px-4 py-3 font-semibold text-slate-900">Featured ({{ featured().length }})</h2>
-        <ol class="divide-y divide-slate-100">
+        <ol class="divide-y divide-slate-100 overscroll-contain xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
           @for (p of featured(); track p.id; let i = $index; let first = $first; let last = $last) {
             <li class="flex items-center gap-3 px-4 py-3">
               <span class="w-6 text-center text-sm font-semibold text-slate-400">{{ i + 1 }}</span>
@@ -59,12 +60,12 @@ import { PricePipe } from '../../../shared/pipes/price.pipe';
       </section>
 
       <!-- Add more -->
-      <section class="card xl:col-span-2">
+      <section class="card flex flex-col overflow-hidden xl:col-span-2 xl:min-h-0">
         <h2 class="border-b border-slate-200 px-4 py-3 font-semibold text-slate-900">Add properties</h2>
         <div class="p-4">
           <input class="form-input" placeholder="Search code or title, press Enter" [(ngModel)]="search" (keyup.enter)="loadCandidates()" aria-label="Search properties" />
         </div>
-        <ul class="divide-y divide-slate-100 border-t border-slate-100">
+        <ul class="divide-y divide-slate-100 border-t border-slate-100 overscroll-contain xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
           @for (p of candidates(); track p.id) {
             <li class="flex items-center gap-3 px-4 py-3">
               <div class="min-w-0 flex-1">
