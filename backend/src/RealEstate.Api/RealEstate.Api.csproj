@@ -19,4 +19,13 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
 
+  <!-- Publishing: never ship local uploads (production keeps its own; a redeploy must not overwrite them),
+       development settings or the production settings template. appsettings.Production.json (git-ignored)
+       is published when it exists locally. -->
+  <ItemGroup>
+    <Content Update="wwwroot\uploads\**" CopyToPublishDirectory="Never" />
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+    <Content Update="appsettings.Production.example.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>

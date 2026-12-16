@@ -11,6 +11,9 @@ Property **sale** website (no rentals) with a public customer site and an admin 
 | Auth       | JWT (admin only — customers never log in)                         |
 | API docs   | Swagger (Swashbuckle)                                             |
 
+
+**Deployment:** free hosting step by step (MonsterASP.NET + Render + UptimeRobot) in [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Folder structure
 
 ```

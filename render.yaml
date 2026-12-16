@@ -1,0 +1,16 @@
+# Render Blueprint for the public website (Angular server-side rendering), free plan.
+# Render → New → Blueprint → pick this repository. See DEPLOYMENT.md for the full steps.
+services:
+  - type: web
+    name: real-estate-web          # becomes https://real-estate-web.onrender.com (if the name is free)
+    runtime: node
+    plan: free
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: node dist/real-estate-web/server/server.mjs
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Host names the server renderer may answer for (comma-separated). Add your own domain later.
+      - key: NG_ALLOWED_HOSTS
+        value: real-estate-web.onrender.com

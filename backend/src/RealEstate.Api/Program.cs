@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.FileProviders;
 using RealEstate.Api.Extensions;
 using RealEstate.Api.Json;
 using RealEstate.Api.Middleware;
@@ -52,17 +53,33 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI(o => o.DocumentTitle = "Real Estate API");
     app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
-
-    // Applies migrations and seeds reference data + first admin user.
-    await app.InitialiseDatabaseAsync();
 }
 else
 {
     app.UseHsts();
+    app.MapGet("/", () => Results.Ok(new { status = "Real Estate API is running", health = "/health" })).ExcludeFromDescription();
+}
+
+// Applies pending migrations and seeds reference data + the first admin user (never overwrites data).
+// Always on in Development; in production set Database:MigrateOnStartup = true (e.g. on hosts without
+// another way to run migrations). Safe to leave on: it only adds what is missing.
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await app.InitialiseDatabaseAsync();
 }
 
 app.UseHttpsRedirection();
-app.UseStaticFiles();          // serves wwwroot/uploads (property images)
+// Uploaded images: served straight from the uploads folder (created if missing, so a fresh server
+// works without a wwwroot folder). File names are unique, so browsers may cache them for a year.
+var uploadsRoot = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath,
+    app.Configuration["FileStorage:RootPath"] ?? "wwwroot/uploads"));
+Directory.CreateDirectory(uploadsRoot);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsRoot),
+    RequestPath = app.Configuration["FileStorage:PublicBasePath"] ?? "/uploads",
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable"
+});
 app.UseCors(FrontendCorsPolicy);
 app.UseRateLimiter();
 app.UseAuthentication();

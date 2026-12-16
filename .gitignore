@@ -18,3 +18,7 @@ frontend/.angular/
 .DS_Store
 Thumbs.db
 .idea/
+
+# ---- Deployment secrets (see DEPLOYMENT.md) ----
+backend/src/RealEstate.Api/appsettings.Production.json
+publish/
