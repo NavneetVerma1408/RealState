@@ -147,3 +147,4 @@ Starting fresh is simpler if your local data was only for testing.
 | API shows *HTTP Error 500.30* | Usually a wrong connection string or a missing/short `Jwt:Key` (at least 32 characters). |
 | Render build fails with *JavaScript heap out of memory* | In Render → Environment add `NODE_OPTIONS` = `--max-old-space-size=460` and redeploy. |
 | Website is slow on the first visit | It was asleep: check the UptimeRobot monitor is running. |
+| Pages work but "View source" shows an empty `<app-root></app-root>` (no server rendering) | `NG_TRUST_PROXY_HEADERS` is missing on Render (it is set in `render.yaml`): Angular falls back to client-side rendering when the host adds proxy headers it was not told to trust. |

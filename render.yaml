@@ -14,3 +14,7 @@ services:
       # Host names the server renderer may answer for (comma-separated). Add your own domain later.
       - key: NG_ALLOWED_HOSTS
         value: real-estate-web-z3d4.onrender.com
+      # Proxy headers that Render / Cloudflare add. Without this, Angular skips server-side
+      # rendering and sends the empty client-side shell (bad for search engines).
+      - key: NG_TRUST_PROXY_HEADERS
+        value: x-forwarded-host,x-forwarded-proto,x-forwarded-for,x-forwarded-port
