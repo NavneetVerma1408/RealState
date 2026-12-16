@@ -5,7 +5,7 @@
 export const environment = {
   production: true,
   siteName: 'SY Infinity',
-  siteUrl: 'https://real-estate-web.onrender.com',
+  siteUrl: 'https://real-estate-web-z3d4.onrender.com',
   apiUrl: 'https://syinfinity-api.tryasp.net/api',
   /** Base URL of the API host, used to resolve uploaded image paths (/uploads/...). */
   assetsUrl: 'https://syinfinity-api.tryasp.net',

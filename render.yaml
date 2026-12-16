@@ -2,7 +2,7 @@
 # Render → New → Blueprint → pick this repository. See DEPLOYMENT.md for the full steps.
 services:
   - type: web
-    name: real-estate-web          # becomes https://real-estate-web.onrender.com (if the name is free)
+    name: real-estate-web          # Render named it https://real-estate-web-z3d4.onrender.com
     runtime: node
     plan: free
     rootDir: frontend
@@ -13,4 +13,4 @@ services:
         value: "22"
       # Host names the server renderer may answer for (comma-separated). Add your own domain later.
       - key: NG_ALLOWED_HOSTS
-        value: real-estate-web.onrender.com
+        value: real-estate-web-z3d4.onrender.com
