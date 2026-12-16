@@ -53,8 +53,12 @@ Render deploys from GitHub. Commit and push the project (the repository already 
 ## 4. Publish the API
 
 ```bash
-dotnet publish backend/src/RealEstate.Api -c Release -o publish/api
+dotnet publish backend/src/RealEstate.Api -c Release -r win-x86 --self-contained false -p:SatelliteResourceLanguages=en -o publish/api
 ```
+
+MonsterASP runs sites as 32-bit (`.NET … [x86]` in the panel), so the API is published for `win-x86`: the SQL Server
+driver then sits in the main folder (no nested `runtimes` folders that browser uploads can miss) and the upload is
+~50 files / 17 MB. Uploading `runtimes` incompletely shows up as *500.30* with *Could not load Microsoft.Data.SqlClient*.
 
 Upload **the contents** of `publish/api` to the website's root folder, by either:
 
