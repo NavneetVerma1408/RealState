@@ -63,9 +63,8 @@ const HIGHLIGHT_ICONS = [
             </div>
           }
           @if (image(); as img) {
-            <div appReveal [revealDelay]="0.1" class="relative">
-              <div class="absolute -inset-3 -z-10 rounded-3xl bg-brand-100/60 sm:-inset-4" aria-hidden="true"></div>
-              <img [src]="img | mediaUrl" [alt]="site.siteName()" class="aspect-[4/3] w-full rounded-2xl object-cover shadow-lg" fetchpriority="high" />
+            <div appReveal [revealDelay]="0.1">
+              <img [src]="img | mediaUrl" [alt]="site.siteName()" class="h-auto w-full rounded-2xl shadow-lg" fetchpriority="high" />
             </div>
           }
         </div>

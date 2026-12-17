@@ -9,6 +9,7 @@ using RealEstate.Application.Features.Enquiries;
 using RealEstate.Application.Features.Home;
 using RealEstate.Application.Features.Locations;
 using RealEstate.Application.Features.Properties;
+using RealEstate.Application.Features.Seo;
 using RealEstate.Application.Features.Settings;
 
 namespace RealEstate.Application;
@@ -28,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IEnquiryService, EnquiryService>();
         services.AddScoped<ICustomerService, CustomerService>();
         services.AddScoped<IContactMessageService, ContactMessageService>();
+        services.AddScoped<ISitemapService, SitemapService>();
 
         // Register feature services here as modules are built
         // (Enquiries, Customers, Reports).

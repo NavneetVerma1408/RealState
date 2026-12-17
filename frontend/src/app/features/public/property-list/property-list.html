@@ -7,33 +7,30 @@
 <section class="border-b border-slate-200 bg-gradient-to-b from-brand-50/60 to-white">
   <div class="container-page py-8 sm:py-10">
     <nav class="flex flex-wrap items-center gap-1.5 text-sm text-slate-500" aria-label="Breadcrumb">
-      <a routerLink="/" class="hover:text-brand-700">Home</a>
-      <span aria-hidden="true">/</span>
-      @if (categoryMatch(); as match) {
-        <a routerLink="/properties" class="hover:text-brand-700">Properties</a>
-        @if (match.parent; as parent) {
+      @for (c of crumbs(); track c.path; let first = $first, last = $last) {
+        @if (!first) {
           <span aria-hidden="true">/</span>
-          <a [routerLink]="['/properties', parent.slug]" class="hover:text-brand-700">{{ parent.name }}</a>
         }
-        <span aria-hidden="true">/</span>
-        <span class="font-medium text-slate-700" aria-current="page">{{ match.node.name }}</span>
-      } @else {
-        <span class="font-medium text-slate-700" aria-current="page">Properties</span>
+        @if (last) {
+          <span class="font-medium text-slate-700" aria-current="page">{{ c.name }}</span>
+        } @else {
+          <a [routerLink]="c.path" class="hover:text-brand-700">{{ c.name }}</a>
+        }
       }
     </nav>
 
     <h1 class="mt-3 font-display text-3xl font-bold text-slate-900 sm:text-4xl">{{ heading() }}</h1>
-    @if (categoryMatch()?.node?.description; as description) {
-      <p class="mt-2 max-w-3xl text-slate-600">{{ description }}</p>
+    @if (!notFound() && intro(); as text) {
+      <p class="mt-2 max-w-3xl text-slate-600">{{ text }}</p>
     }
 
-    @if (!categoryNotFound() && chips().length > 1) {
+    @if (!notFound() && chips().length > 1) {
       <ul class="mt-6 flex gap-2 overflow-x-auto pb-1" aria-label="Property types">
         @for (chip of chips(); track chip.label) {
           <li class="shrink-0">
             <a
               [routerLink]="chip.link"
-              [queryParams]="{ page: null }"
+              [queryParams]="{ page: null, city: null, locality: null }"
               queryParamsHandling="merge"
               class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition"
               [class]="chip.active ? 'border-brand-600 bg-brand-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:text-brand-700'"
@@ -49,13 +46,13 @@
   </div>
 </section>
 
-@if (categoryNotFound()) {
+@if (notFound()) {
   <!-- ======================================================================= -->
-  <!-- Unknown category slug                                                    -->
+  <!-- Unknown category, city or locality slug                                 -->
   <!-- ======================================================================= -->
   <section class="container-page py-20 text-center">
     <p class="text-5xl font-bold text-brand-600">404</p>
-    <h2 class="mt-4 text-2xl font-semibold text-slate-900">We couldn't find that property type</h2>
+    <h2 class="mt-4 text-2xl font-semibold text-slate-900">We couldn't find that {{ categoryNotFound() ? 'property type' : 'location' }}</h2>
     <p class="mt-2 text-slate-500">It may have been renamed or removed.</p>
     <a routerLink="/properties" class="btn-primary mt-8">Browse all properties</a>
   </section>
@@ -111,7 +108,7 @@
             [emptyLabel]="q.city ? 'All localities' : null"
             [options]="localityOptions()"
             [ngModel]="q.locality ?? null"
-            (ngModelChange)="update({ locality: $event })"
+            (ngModelChange)="setLocality($event)"
             [disabled]="!q.city"
           />
         </div>
@@ -192,7 +189,7 @@
                 type="button"
                 class="inline-flex items-center gap-1.5 rounded-full bg-brand-50 py-1 pr-2 pl-3 text-sm font-medium text-brand-800 transition hover:bg-brand-100"
                 [attr.aria-label]="'Remove filter ' + f.label"
-                (click)="update(f.params)"
+                (click)="f.remove()"
               >
                 {{ f.label }}
                 <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 18 18 6M6 6l12 12" /></svg>

@@ -41,23 +41,20 @@
         <div class="container-page pt-6">
           <!-- Breadcrumb -->
           <nav class="flex flex-wrap items-center gap-1.5 text-sm text-slate-500" aria-label="Breadcrumb">
-            <a routerLink="/" class="hover:text-brand-700">Home</a>
-            <span aria-hidden="true">/</span>
-            <a routerLink="/properties" class="hover:text-brand-700">Properties</a>
-            @if (p.parentCategory; as parent) {
-              <span aria-hidden="true">/</span>
-              <a [routerLink]="['/properties', parent.slug]" class="hover:text-brand-700">{{ parent.name }}</a>
+            @for (c of crumbs(); track c.path; let last = $last) {
+              @if (last) {
+                <span class="max-w-[16rem] truncate font-medium text-slate-700" aria-current="page">{{ c.name }}</span>
+              } @else {
+                <a [routerLink]="c.path" class="hover:text-brand-700">{{ c.name }}</a>
+                <span aria-hidden="true">/</span>
+              }
             }
-            <span aria-hidden="true">/</span>
-            <a [routerLink]="['/properties', p.category.slug]" class="hover:text-brand-700">{{ p.category.name }}</a>
-            <span aria-hidden="true">/</span>
-            <span class="max-w-[16rem] truncate font-medium text-slate-700" aria-current="page">{{ p.title }}</span>
           </nav>
 
           @if (p.status === 'Sold') {
             <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent-400/40 bg-accent-400/10 px-5 py-3 text-sm text-slate-800">
               <span><strong>This property has been sold.</strong> Browse similar properties that are still available.</span>
-              <a [routerLink]="['/properties', p.category.slug]" [queryParams]="{ city: p.city.slug }" class="font-semibold text-brand-700 hover:underline">
+              <a [routerLink]="['/properties', p.category.slug, 'in', p.city.slug]" class="font-semibold text-brand-700 hover:underline">
                 See {{ p.category.name }} in {{ p.city.name }}
               </a>
             </div>

@@ -5,7 +5,7 @@ import { Observable, catchError, shareReplay, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PagedResult } from '../models/api.models';
 import { CreateContactMessageRequest } from '../models/enquiry.models';
-import { HomePage, HomeStats, LocalityOption, PublicCategory, SearchOptions, SiteSettings } from '../models/home.models';
+import { HomePage, HomeStats, LocalityOption, PopularLocations, PublicCategory, SearchOptions, SiteSettings } from '../models/home.models';
 import { CreateEnquiryRequest, PropertyDetail, PropertySearchQuery, PropertySummary } from '../models/property.models';
 import { toHttpParams } from '../utils/api.utils';
 
@@ -30,6 +30,11 @@ export class PublicApi {
 
   getCategories(): Observable<PublicCategory[]> {
     return this.http.get<PublicCategory[]>(`${this.base}/categories`);
+  }
+
+  /** Cities and localities flagged popular, with listed property counts. */
+  getPopularLocations(): Observable<PopularLocations> {
+    return this.http.get<PopularLocations>(`${this.base}/locations/popular`);
   }
 
   getLocalities(cityId: number): Observable<LocalityOption[]> {

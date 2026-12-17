@@ -7,6 +7,7 @@ import { BudgetRangeOption, HomePage, LocalityOption, SiteSettings } from '../..
 import { PublicApi } from '../../../core/services/public-api.service';
 import { SeoService } from '../../../core/services/seo.service';
 import { SiteService } from '../../../core/services/site.service';
+import { listingCommands } from '../../../core/utils/listing.utils';
 import { whatsappLink } from '../../../core/utils/share.utils';
 import { PropertyCard } from '../../../shared/components/property-card/property-card';
 import { SelectField, SelectOption } from '../../../shared/components/select/select';
@@ -139,10 +140,8 @@ export class Home {
     const { city, locality, category, budget } = this.search;
     const range: BudgetRangeOption | undefined = this.data()?.budgetRanges.find((b) => b.id === budget);
 
-    this.router.navigate(category ? ['/properties', category] : ['/properties'], {
+    this.router.navigate(listingCommands(category, city, locality), {
       queryParams: {
-        city: city || null,
-        locality: locality || null,
         minPrice: range?.minPrice ?? null,
         maxPrice: range?.maxPrice ?? null,
       },

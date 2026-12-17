@@ -40,7 +40,12 @@ const FIELDS: Record<string, FieldMeta> = {
   Phone: { label: 'Phone' },
   Email: { label: 'Email', type: 'email' },
   WhatsAppNumber: { label: 'WhatsApp number', hint: 'International format, e.g. 919876543210. Enables the WhatsApp button.' },
-  Address: { label: 'Address', type: 'textarea', rows: 3 },
+  Address: { label: 'Address', type: 'textarea', rows: 3, hint: 'Write it exactly as on your Google Business Profile.' },
+  AddressCity: { label: 'City', hint: 'City of your office, e.g. Ghaziabad. Used by Google for local search results.' },
+  AddressState: { label: 'State', hint: 'E.g. Uttar Pradesh.' },
+  AddressPincode: { label: 'Pincode' },
+  ServiceAreas: { label: 'Areas you serve', type: 'textarea', rows: 2, hint: 'Comma-separated, e.g. "Noida, Greater Noida, Ghaziabad, Gurugram, Delhi". Tells Google where you do business.' },
+  GoogleBusinessUrl: { label: 'Google Business Profile link', type: 'url', hint: 'The "Share" link of your business on Google Maps.' },
 
   FacebookUrl: { label: 'Facebook URL', type: 'url' },
   InstagramUrl: { label: 'Instagram URL', type: 'url' },
@@ -61,8 +66,21 @@ const FIELDS: Record<string, FieldMeta> = {
     hint: 'One point per line as "Title | description", e.g. "Verified listings | Every property is checked before it goes live." Empty lines are ignored.',
   },
 
-  DefaultMetaTitle: { label: 'Default meta title', hint: 'Home page browser title and search result title.' },
-  DefaultMetaDescription: { label: 'Default meta description', type: 'textarea', rows: 2 },
+  DefaultMetaTitle: {
+    label: 'Default meta title',
+    hint: 'Home page title in Google results (about 60 characters), e.g. "Buy Flats, Plots & Commercial Property in Noida, Ghaziabad | SY Infinity".',
+  },
+  DefaultMetaDescription: {
+    label: 'Default meta description',
+    type: 'textarea',
+    rows: 2,
+    hint: 'Home page text under the title in Google results (about 150 characters). Mention your cities and property types.',
+  },
+  GoogleSiteVerification: {
+    label: 'Google Search Console verification',
+    hint: 'Search Console → Add property → URL prefix → "HTML tag": paste the tag or just its content code.',
+  },
+  BingSiteVerification: { label: 'Bing Webmaster verification', hint: 'Bing Webmaster Tools → "Meta tag": paste the tag or its content code.' },
 };
 
 const GROUP_LABELS: Record<string, string> = {

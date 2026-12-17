@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, from, map, switchMap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import {
@@ -41,6 +41,7 @@ import {
 } from '../models/enquiry.models';
 import { PropertyImage, PropertyImageType } from '../models/property.models';
 import { toHttpParams } from '../utils/api.utils';
+import { optimizeImage } from '../utils/image.utils';
 
 /** Folders accepted by POST /api/admin/uploads. */
 export type UploadFolder = 'categories' | 'cities' | 'site';
@@ -54,11 +55,17 @@ export class AdminApi {
 
   // ---- Uploads --------------------------------------------------------------
 
+  /** Uploads an image (resized and converted to WebP first, see optimizeImage). */
   uploadImage(file: File, folder: UploadFolder): Observable<string> {
-    const body = new FormData();
-    body.append('file', file);
-    body.append('folder', folder);
-    return this.http.post<{ url: string }>(`${this.base}/uploads`, body).pipe(map((r) => r.url));
+    return from(optimizeImage(file)).pipe(
+      switchMap((optimized) => {
+        const body = new FormData();
+        body.append('file', optimized);
+        body.append('folder', folder);
+        return this.http.post<{ url: string }>(`${this.base}/uploads`, body);
+      }),
+      map((r) => r.url),
+    );
   }
 
   // ---- Categories -----------------------------------------------------------
@@ -190,11 +197,16 @@ export class AdminApi {
 
   // ---- Property images ------------------------------------------------------
 
+  /** Uploads photos or floor plans (each resized and converted to WebP first, see optimizeImage). */
   uploadPropertyImages(id: number, files: File[], imageType: PropertyImageType): Observable<PropertyImage[]> {
-    const body = new FormData();
-    files.forEach((f) => body.append('files', f));
-    body.append('imageType', imageType);
-    return this.http.post<PropertyImage[]>(`${this.base}/properties/${id}/images`, body);
+    return from(Promise.all(files.map((f) => optimizeImage(f)))).pipe(
+      switchMap((optimized) => {
+        const body = new FormData();
+        optimized.forEach((f) => body.append('files', f));
+        body.append('imageType', imageType);
+        return this.http.post<PropertyImage[]>(`${this.base}/properties/${id}/images`, body);
+      }),
+    );
   }
   updatePropertyImage(id: number, imageId: number, body: { caption: string | null; imageType: PropertyImageType }): Observable<PropertyImage[]> {
     return this.http.put<PropertyImage[]>(`${this.base}/properties/${id}/images/${imageId}`, body);

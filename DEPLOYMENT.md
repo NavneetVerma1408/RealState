@@ -52,7 +52,10 @@ Render deploys from GitHub. Commit and push the project (the repository already 
 
 ## 4. Publish the API
 
+From the project root in Git Bash (the first line removes the previous build so no stale files are uploaded):
+
 ```bash
+rm -rf publish/api
 dotnet publish backend/src/RealEstate.Api -c Release -r win-x86 --self-contained false -p:SatelliteResourceLanguages=en -o publish/api
 ```
 
@@ -60,17 +63,43 @@ MonsterASP runs sites as 32-bit (`.NET … [x86]` in the panel), so the API is p
 driver then sits in the main folder (no nested `runtimes` folders that browser uploads can miss) and the upload is
 ~50 files / 17 MB. Uploading `runtimes` incompletely shows up as *500.30* with *Could not load Microsoft.Data.SqlClient*.
 
-Upload **the contents** of `publish/api` to the website's root folder, by either:
+Upload **the contents** of `publish/api` with MonsterASP's browser file manager, **WebFTP**
+(https://webftp.monsterasp.net/mftp/). This is the method used for this project:
 
-- **Visual Studio**: right-click `RealEstate.Api` → Publish → Import profile → choose the publish profile
-  downloaded from the MonsterASP control panel → Publish. In the profile settings, keep
-  **"Remove additional files at destination" unticked**: ticking it deletes the uploaded photos.
-- **FTP** (e.g. FileZilla) with the FTP details from the control panel.
+1. **Log in** to https://webftp.monsterasp.net/mftp/ with the FTP host, username and password from the
+   MonsterASP control panel (your website → FTP details).
+2. **Open the API folder**: the one that already contains `RealEstate.Api.dll`, `web.config` and
+   `appsettings.Production.json` (on the very first deployment: the website's root folder).
+3. **Take the API offline**: upload `publish/app_offline.htm` into that folder. It stops the API so its `.dll`
+   files can be replaced (without it the upload fails with "file in use" or silently keeps old files).
+   Wait ~10 seconds: `https://syinfinity-api.tryasp.net/health` now shows "The site is being updated".
+   If the file is missing, create it:
+   ```bash
+   echo '<!doctype html><title>Updating</title><p>The site is being updated. Please try again in a minute.</p>' > publish/app_offline.htm
+   ```
+4. **Upload the new files**: open `publish/api` on your computer, select **all** files (Ctrl+A, ~48 files, no
+   sub-folders) and drag them into the WebFTP folder. Upload the files, not the `api` folder itself. Choose
+   **Overwrite / Replace all** when asked and wait until every file is done (keep the tab open).
+   **Do not delete anything on the server**, especially the `uploads` folder (the photos).
+5. **Bring the API back**: delete `app_offline.htm` from the server.
+6. **Check it**:
+   - `https://syinfinity-api.tryasp.net/health` → `Healthy` (the first request may take 5–10 seconds while the
+     database is migrated and new settings are added),
+   - `https://syinfinity-api.tryasp.net/api/sitemap` → JSON starting with `{"properties":[`,
+   - the admin panel and a few property pages still work.
 
-Check it: open `https://YOUR-API.runasp.net/health` → it shows `Healthy`.
-The first request may take a few seconds while the database is created.
+If something fails:
+
+| Symptom | Fix |
+| ------- | --- |
+| *500.30* or a blank error page | A file did not upload: repeat steps 3–5 with all files. |
+| `/health` still says "being updated" | `app_offline.htm` is still on the server: delete it. |
+| Not sure the upload worked | Compare the date of `RealEstate.Api.dll` on the server with today's date. |
 
 Uploaded photos live in `wwwroot/uploads` on the server. Publishing never includes or replaces that folder.
+
+(Alternative: Visual Studio → right-click `RealEstate.Api` → Publish → Import the publish profile from the
+MonsterASP control panel. Keep **"Remove additional files at destination" unticked**: ticking it deletes the photos.)
 
 ## 5. Point the website at the API
 
@@ -121,14 +150,14 @@ The production database starts with the starter data only. To bring over what yo
    Scripts** → all tables → **Advanced → Types of data to script: Data only** → save the script.
 3. Connect SSMS to the MonsterASP database and run the script. (The starter rows the API created may clash
    with your local ones; if so, empty those tables in the production database first.)
-4. Upload your local `backend/src/RealEstate.Api/wwwroot/uploads` folder by FTP to `wwwroot/uploads` on the server.
+4. Upload your local `backend/src/RealEstate.Api/wwwroot/uploads` folder with WebFTP (https://webftp.monsterasp.net/mftp/) to `wwwroot/uploads` on the server.
 
 Starting fresh is simpler if your local data was only for testing.
 
 ## Updating the site later
 
 - **Website**: `git push`. Render rebuilds automatically.
-- **API**: `dotnet publish …` and upload again (step 4). Database changes are applied on start-up.
+- **API**: `dotnet publish …` and upload with WebFTP (https://webftp.monsterasp.net/mftp/), see step 4. Database changes are applied on start-up.
 
 ## Using your own domain later
 
@@ -136,6 +165,26 @@ Starting fresh is simpler if your local data was only for testing.
    instructions; HTTPS is automatic).
 2. Add the host name to `NG_ALLOWED_HOSTS` (comma-separated, e.g. `real-estate-web.onrender.com,www.yourcompany.in`).
 3. Set `siteUrl` in `environment.ts` to the new address and add it to `Cors:AllowedOrigins`; push and republish.
+
+## Getting found on Google (once, after deploying)
+
+The website already serves what search engines need: server-rendered pages, a unique title, description
+and canonical URL per page, structured data (business, listings, breadcrumbs), `/robots.txt` and
+`/sitemap.xml` (every listed property plus each type / city / locality page that has listings, e.g.
+`/properties/apartment/in/ghaziabad/indirapuram`). What is left is done in the admin panel and Google's tools:
+
+1. **Admin → Website Settings**: fill in *Contact details* (address, city, state, pincode, areas you serve,
+   Google Business Profile link) exactly as on your Google Business Profile, and the *SEO* titles/descriptions.
+2. **Google Search Console** (search.google.com/search-console): *Add property → URL prefix* → your website
+   address → *HTML tag*. Paste the tag in **Website Settings → SEO → Google Search Console verification**,
+   save, then click *Verify*. Then *Sitemaps* → submit `sitemap.xml`.
+3. **Bing Webmaster Tools** (bing.com/webmasters): *Import from Google Search Console* (or use the meta tag
+   setting the same way). Bing also feeds ChatGPT search and DuckDuckGo.
+4. **Google Business Profile** (business.google.com): create and verify the business with the same name,
+   address and phone as the website, and add the website link.
+
+When you move to your own domain, change `siteUrl` (see above): the canonical URLs, sitemap and robots.txt follow it.
+In Search Console add the new domain as a property and submit its sitemap again.
 
 ## Troubleshooting
 

@@ -4,6 +4,7 @@ using RealEstate.Application.Common.Models;
 using RealEstate.Application.Features.BudgetRanges;
 using RealEstate.Application.Features.Home;
 using RealEstate.Application.Features.Properties;
+using RealEstate.Application.Features.Seo;
 using RealEstate.Application.Features.Settings;
 
 namespace RealEstate.Api.Controllers;
@@ -16,7 +17,8 @@ public class HomeController(
     IHomeService homeService,
     ISiteSettingService settingService,
     IBudgetRangeService budgetRangeService,
-    IPropertyService propertyService) : ControllerBase
+    IPropertyService propertyService,
+    ISitemapService sitemapService) : ControllerBase
 {
     /// <summary>Everything the home page shows: settings, stats, categories, search options, featured, latest, popular locations.</summary>
     [HttpGet("home")]
@@ -63,4 +65,10 @@ public class HomeController(
     [ProducesResponseType<SearchOptionsDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetSearchOptions(CancellationToken cancellationToken) =>
         Ok(await homeService.GetSearchOptionsAsync(cancellationToken));
+
+    /// <summary>Listed properties with their type and location slugs, for the website's sitemap.xml.</summary>
+    [HttpGet("sitemap")]
+    [ProducesResponseType<SitemapDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSitemap(CancellationToken cancellationToken) =>
+        Ok(await sitemapService.GetAsync(cancellationToken));
 }

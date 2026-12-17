@@ -19,6 +19,8 @@ import { PublicApi } from '../../../core/services/public-api.service';
 import { SeoService } from '../../../core/services/seo.service';
 import { SiteService } from '../../../core/services/site.service';
 import { apiErrorMessage } from '../../../core/utils/api.utils';
+import { listingPath } from '../../../core/utils/listing.utils';
+import { Crumb, breadcrumbSchema, graph, propertySchema } from '../../../core/utils/structured-data';
 import { formatPrice, mapEmbedUrl, shareLinks, whatsappLink } from '../../../core/utils/share.utils';
 import { loadVisitorDetails, saveVisitorDetails } from '../../../core/utils/visitor.utils';
 import { AmenityIconComponent } from '../../../shared/components/amenity-icon/amenity-icon';
@@ -77,6 +79,25 @@ export class PropertyDetailPage {
   protected readonly viewer = signal<{ images: LightboxImage[]; start: number } | null>(null);
 
   protected readonly path = computed(() => `/property/${this.slug()}`);
+
+  /** Home / Properties / [Parent] / Type / City / Locality / Property: every level is a landing page. */
+  protected readonly crumbs = computed<Crumb[]>(() => {
+    const p = this.property();
+    if (!p) return [];
+    const type = p.category.slug;
+    const crumbs: Crumb[] = [
+      { name: 'Home', path: '/' },
+      { name: 'Properties', path: '/properties' },
+    ];
+    if (p.parentCategory) crumbs.push({ name: p.parentCategory.name, path: listingPath(p.parentCategory.slug) });
+    crumbs.push(
+      { name: p.category.name, path: listingPath(type) },
+      { name: p.city.name, path: listingPath(type, p.city.slug) },
+      { name: p.locality.name, path: listingPath(type, p.city.slug, p.locality.slug) },
+      { name: p.title, path: this.path() },
+    );
+    return crumbs;
+  });
 
   protected readonly locationLine = computed(() => {
     const p = this.property();
@@ -341,12 +362,14 @@ export class PropertyDetailPage {
     const specs = [p.bhk ? `${p.bhk} BHK` : '', p.category.name.toLowerCase()].filter(Boolean).join(' ');
     const fallback = `${p.title}: ${specs} for sale in ${where} at ${formatPrice(p.price)}.` + (p.description ? ` ${p.description}` : '');
     const description = (p.metaDescription || fallback).replace(/\s+/g, ' ').trim();
+    const shortDescription = description.length > 160 ? description.slice(0, 157).trimEnd() + '…' : description;
     this.seo.set({
       title: p.metaTitle || `${p.title} in ${where}`,
-      description: description.length > 160 ? description.slice(0, 157).trimEnd() + '…' : description,
+      description: shortDescription,
       image: this.gallery()[0]?.url,
       path: this.path(),
       type: 'article',
+      jsonLd: graph(propertySchema(p, this.path(), shortDescription), breadcrumbSchema(this.crumbs())),
     });
   }
 }

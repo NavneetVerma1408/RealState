@@ -254,8 +254,7 @@
                   <a
                     appReveal
                     [revealDelay]="(i % 4) * 0.06"
-                    [routerLink]="['/properties']"
-                    [queryParams]="{ city: city.slug }"
+                    [routerLink]="['/properties', 'in', city.slug]"
                     class="group relative flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-xl bg-brand-700 p-4 text-white shadow-sm transition hover:shadow-lg"
                   >
                     @if (city.imageUrl) {
@@ -279,8 +278,7 @@
                 @for (l of home.popularLocations.localities; track l.id) {
                   <li>
                     <a
-                      [routerLink]="['/properties']"
-                      [queryParams]="{ city: l.citySlug, locality: l.slug }"
+                      [routerLink]="['/properties', 'in', l.citySlug, l.slug]"
                       class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 transition hover:border-brand-300 hover:text-brand-700"
                     >
                       {{ l.name }}, {{ l.cityName }}

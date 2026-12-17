@@ -32,6 +32,11 @@ public static class SiteSettingKeys
     public const string Email = "Email";
     public const string WhatsAppNumber = "WhatsAppNumber";
     public const string Address = "Address";
+    public const string AddressCity = "AddressCity";
+    public const string AddressState = "AddressState";
+    public const string AddressPincode = "AddressPincode";
+    public const string ServiceAreas = "ServiceAreas";
+    public const string GoogleBusinessUrl = "GoogleBusinessUrl";
 
     public const string FacebookUrl = "FacebookUrl";
     public const string InstagramUrl = "InstagramUrl";
@@ -49,6 +54,8 @@ public static class SiteSettingKeys
 
     public const string DefaultMetaTitle = "DefaultMetaTitle";
     public const string DefaultMetaDescription = "DefaultMetaDescription";
+    public const string GoogleSiteVerification = "GoogleSiteVerification";
+    public const string BingSiteVerification = "BingSiteVerification";
 
     public static readonly IReadOnlyList<SiteSettingDefinition> All =
     [
@@ -76,6 +83,11 @@ public static class SiteSettingKeys
         new(Email, "Contact", ""),
         new(WhatsAppNumber, "Contact", ""),
         new(Address, "Contact", ""),
+        new(AddressCity, "Contact", ""),
+        new(AddressState, "Contact", ""),
+        new(AddressPincode, "Contact", ""),
+        new(ServiceAreas, "Contact", ""),
+        new(GoogleBusinessUrl, "Contact", ""),
 
         new(FacebookUrl, "Social", ""),
         new(InstagramUrl, "Social", ""),
@@ -97,6 +109,8 @@ public static class SiteSettingKeys
 
         new(DefaultMetaTitle, "Seo", "Buy Properties | Real Estate"),
         new(DefaultMetaDescription, "Seo", "Find apartments, villas, plots and commercial properties for sale."),
+        new(GoogleSiteVerification, "Seo", ""),
+        new(BingSiteVerification, "Seo", ""),
     ];
 
     /// <summary>Settings holding a whole number (home page item counts), validated on save.</summary>
