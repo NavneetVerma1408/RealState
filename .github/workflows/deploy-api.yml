@@ -1,0 +1,56 @@
+# Builds the API and publishes it to MonsterASP with Web Deploy whenever backend code reaches main.
+# Setup (once): see DEPLOYMENT.md → "Automatic API deploys (GitHub Actions)".
+name: Deploy API to MonsterASP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-api.yml'
+  workflow_dispatch: # "Run workflow" button on the Actions tab
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false # never stop a deploy half-way
+
+jobs:
+  deploy:
+    runs-on: windows-latest # Web Deploy only runs on Windows
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # Same command as the manual publish in DEPLOYMENT.md (32-bit, no nested runtimes folders).
+      # appsettings.Production.json is git-ignored, so it is not in this build: the copy already on the
+      # server (connection string, JWT key) stays as it is.
+      - name: Publish
+        run: dotnet publish backend/src/RealEstate.Api -c Release -r win-x86 --self-contained false -p:SatelliteResourceLanguages=en -o publish
+
+      # Stops the site, copies the files over, starts it again. Files on the server that are not in the build
+      # (uploads folder, appsettings.Production.json) are kept: never set target-delete to true.
+      - name: Deploy
+        uses: rasmusbuchholdt/simply-web-deploy@2.1.0
+        with:
+          website-name: ${{ secrets.WEBSITE_NAME }}
+          server-computer-name: ${{ secrets.SERVER_COMPUTER_NAME }}
+          server-username: ${{ secrets.SERVER_USERNAME }}
+          server-password: ${{ secrets.SERVER_PASSWORD }}
+
+      # The first request after a deploy migrates the database, so allow it some time.
+      - name: Health check
+        shell: pwsh
+        run: |
+          $url = 'https://syinfinity-api.tryasp.net/health'
+          for ($i = 1; $i -le 10; $i++) {
+            try {
+              $r = Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 30
+              if ($r.Content -match 'Healthy') { Write-Host "API is healthy"; exit 0 }
+            } catch { Write-Host "Attempt $i failed: $($_.Exception.Message)" }
+            Start-Sleep -Seconds 10
+          }
+          Write-Error "API did not report Healthy at $url"
+          exit 1

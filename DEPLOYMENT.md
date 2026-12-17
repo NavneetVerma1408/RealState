@@ -157,7 +157,35 @@ Starting fresh is simpler if your local data was only for testing.
 ## Updating the site later
 
 - **Website**: `git push`. Render rebuilds automatically.
-- **API**: `dotnet publish …` and upload with WebFTP (https://webftp.monsterasp.net/mftp/), see step 4. Database changes are applied on start-up.
+- **API**: `git push` once automatic deploys are set up (below). Otherwise `dotnet publish …` and upload with
+  WebFTP (https://webftp.monsterasp.net/mftp/), see step 4. Database changes are applied on start-up.
+
+### Automatic API deploys (GitHub Actions)
+
+`.github/workflows/deploy-api.yml` publishes the API with Web Deploy whenever a push to `main` changes something
+under `backend/`. It can also be started by hand: GitHub → **Actions** → **Deploy API to MonsterASP** → **Run workflow**.
+
+One-time setup:
+
+1. **Turn on Web Deploy**: MonsterASP control panel (https://admin.monsterasp.net) → **Websites** → your API site →
+   **Deploy** → **Visual Studio access** card → switch **WebDeploy** to **Enabled**. The card shows Server, Site,
+   Login and Password.
+2. **Add the secrets**: GitHub repository → **Settings → Secrets and variables → Actions → New repository secret**:
+
+   | Secret | Value (from the Visual Studio access card) |
+   | --- | --- |
+   | `WEBSITE_NAME` | Site, e.g. `site12345` |
+   | `SERVER_COMPUTER_NAME` | `https://site12345.siteasp.net:8172` |
+   | `SERVER_USERNAME` | Login, e.g. `site12345` |
+   | `SERVER_PASSWORD` | Password |
+
+3. Push to `main` (or use **Run workflow**) and watch the run on the **Actions** tab. The last step checks
+   `https://syinfinity-api.tryasp.net/health`.
+
+The deploy only adds and replaces files. It never deletes anything on the server, so the `uploads` folder and
+`appsettings.Production.json` (which is not in git) stay as they are. If you change production settings, still
+edit that file on the server with WebFTP. If a run fails during the copy step, the site can stay stopped: run the
+workflow again, or start the site from the MonsterASP control panel.
 
 ## Using your own domain later
 
