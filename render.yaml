@@ -11,9 +11,9 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Host names the server renderer may answer for (comma-separated). Add your own domain later.
+      # Host names the server renderer may answer for (comma-separated). Keep the Render address too.
       - key: NG_ALLOWED_HOSTS
-        value: real-estate-web-z3d4.onrender.com
+        value: real-estate-web-z3d4.onrender.com,syinfinityproperties.com,www.syinfinityproperties.com
       # Proxy headers that Render / Cloudflare add. Without this, Angular skips server-side
       # rendering and sends the empty client-side shell (bad for search engines).
       - key: NG_TRUST_PROXY_HEADERS
