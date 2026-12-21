@@ -227,6 +227,11 @@ export class About {
         description: description.length > 160 ? description.slice(0, 157).trimEnd() + '…' : description,
         image: this.image() ?? undefined,
         path: '/about-us',
+        pageType: 'AboutPage',
+        breadcrumbs: [
+          { name: 'Home', path: '/' },
+          { name: 'About Us', path: '/about-us' },
+        ],
       });
     });
   }

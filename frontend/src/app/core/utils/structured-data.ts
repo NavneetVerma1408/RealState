@@ -84,9 +84,39 @@ export function siteSchema(settings: SiteSettings, siteName: string): Json {
   };
 }
 
-export function breadcrumbSchema(crumbs: Crumb[]): Json {
+/** What a page is: schema.org has a WebPage subtype for each kind of page on this site. */
+export type PageType = 'WebPage' | 'AboutPage' | 'ContactPage' | 'CollectionPage';
+
+/** The page itself, linked to the website, the business, its breadcrumbs and its main content. */
+export function webPageSchema(page: {
+  type: PageType;
+  url: string;
+  name: string;
+  description?: string;
+  image?: string;
+  breadcrumbId?: string;
+  mainEntityId?: string;
+}): Json {
+  return clean({
+    '@type': page.type,
+    '@id': `${page.url}#webpage`,
+    url: page.url,
+    name: page.name,
+    description: page.description,
+    inLanguage: 'en-IN',
+    isPartOf: { '@id': WEBSITE_ID },
+    // A page without content of its own (home, about, contact) is about the business.
+    about: page.mainEntityId ? undefined : { '@id': ORGANIZATION_ID },
+    mainEntity: page.mainEntityId ? { '@id': page.mainEntityId } : undefined,
+    primaryImageOfPage: page.image ? { '@type': 'ImageObject', url: page.image } : undefined,
+    breadcrumb: page.breadcrumbId ? { '@id': page.breadcrumbId } : undefined,
+  });
+}
+
+export function breadcrumbSchema(crumbs: Crumb[], id?: string): Json {
   return {
     '@type': 'BreadcrumbList',
+    ...(id ? { '@id': id } : {}),
     itemListElement: crumbs.map((c, i) => ({
       '@type': 'ListItem',
       position: i + 1,

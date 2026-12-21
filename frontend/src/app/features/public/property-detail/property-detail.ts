@@ -20,7 +20,7 @@ import { SeoService } from '../../../core/services/seo.service';
 import { SiteService } from '../../../core/services/site.service';
 import { apiErrorMessage } from '../../../core/utils/api.utils';
 import { listingPath } from '../../../core/utils/listing.utils';
-import { Crumb, breadcrumbSchema, graph, propertySchema } from '../../../core/utils/structured-data';
+import { Crumb, propertySchema } from '../../../core/utils/structured-data';
 import { formatPrice, mapEmbedUrl, shareLinks, whatsappLink } from '../../../core/utils/share.utils';
 import { loadVisitorDetails, saveVisitorDetails } from '../../../core/utils/visitor.utils';
 import { AmenityIconComponent } from '../../../shared/components/amenity-icon/amenity-icon';
@@ -369,7 +369,8 @@ export class PropertyDetailPage {
       image: this.gallery()[0]?.url,
       path: this.path(),
       type: 'article',
-      jsonLd: graph(propertySchema(p, this.path(), shortDescription), breadcrumbSchema(this.crumbs())),
+      breadcrumbs: this.crumbs(),
+      mainEntity: propertySchema(p, this.path(), shortDescription),
     });
   }
 }

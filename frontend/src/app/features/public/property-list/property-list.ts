@@ -10,7 +10,7 @@ import { SeoService } from '../../../core/services/seo.service';
 import { SiteService } from '../../../core/services/site.service';
 import { listingCommands, listingPath } from '../../../core/utils/listing.utils';
 import { formatPrice } from '../../../core/utils/share.utils';
-import { Crumb, breadcrumbSchema, graph, itemListSchema } from '../../../core/utils/structured-data';
+import { Crumb, itemListSchema } from '../../../core/utils/structured-data';
 import { Pagination } from '../../../shared/components/pagination/pagination';
 import { PropertyCard } from '../../../shared/components/property-card/property-card';
 import { SelectField, SelectOption } from '../../../shared/components/select/select';
@@ -344,10 +344,9 @@ export class PropertyList {
         path: this.canonicalPath() + (page > 1 ? `?page=${page}` : ''),
         // Keyword searches and empty pages add nothing to search results.
         noIndex: !!this.query().q || result?.totalCount === 0,
-        jsonLd: graph(
-          breadcrumbSchema(this.crumbs()),
-          result?.items.length ? itemListSchema(result.items, (page - 1) * PAGE_SIZE + 1) : null,
-        ),
+        pageType: 'CollectionPage',
+        breadcrumbs: this.crumbs(),
+        mainEntity: result?.items.length ? itemListSchema(result.items, (page - 1) * PAGE_SIZE + 1) : null,
       });
     });
   }

@@ -3,7 +3,7 @@ import { Meta, Title } from '@angular/platform-browser';
 
 import { environment } from '../../../environments/environment';
 import { SiteSettings } from '../models/home.models';
-import { siteSchema } from '../utils/structured-data';
+import { Crumb, PageType, breadcrumbSchema, graph, siteSchema, webPageSchema } from '../utils/structured-data';
 
 export interface SeoData {
   title: string;
@@ -16,8 +16,12 @@ export interface SeoData {
   /** Use the title as-is instead of appending " | Site name". */
   exactTitle?: boolean;
   noIndex?: boolean;
-  /** Page-level structured data (JSON-LD), e.g. the listing and its breadcrumbs. */
-  jsonLd?: Record<string, unknown>;
+  /** What the page is, for its structured data. Default WebPage. */
+  pageType?: PageType;
+  /** The page's trail from Home, ending with the page itself. */
+  breadcrumbs?: Crumb[];
+  /** The page's main content as a JSON-LD node, e.g. the listing or the list of properties. */
+  mainEntity?: Record<string, unknown> | null;
 }
 
 /**
@@ -76,7 +80,26 @@ export class SeoService {
     this.tag('name', 'twitter:image', image);
 
     this.setCanonical(data.noIndex ? null : url);
-    this.jsonLd('ld-page', data.noIndex ? null : data.jsonLd);
+    this.jsonLd('ld-page', data.noIndex ? null : this.pageSchema(data, url, fullTitle, image));
+  }
+
+  /** The page node (WebPage or a subtype), its breadcrumbs and its main content, linked by @id. */
+  private pageSchema(data: SeoData, url: string, name: string, image?: string): Record<string, unknown> {
+    const main = data.mainEntity ? { '@id': `${url}#main`, ...data.mainEntity } : null;
+    const crumbs = data.breadcrumbs?.length ? breadcrumbSchema(data.breadcrumbs, `${url}#breadcrumb`) : null;
+    return graph(
+      webPageSchema({
+        type: data.pageType ?? 'WebPage',
+        url,
+        name,
+        description: data.description,
+        image,
+        breadcrumbId: crumbs ? `${url}#breadcrumb` : undefined,
+        mainEntityId: main ? (main['@id'] as string) : undefined,
+      }),
+      crumbs,
+      main,
+    );
   }
 
   private tag(attr: 'name' | 'property', key: string, content?: string): void {

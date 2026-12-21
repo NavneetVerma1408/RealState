@@ -230,6 +230,11 @@ export class Contact {
       title: 'Contact Us',
       description: 'Get in touch with our property team by phone, WhatsApp, email or the contact form.',
       path: '/contact-us',
+      pageType: 'ContactPage',
+      breadcrumbs: [
+        { name: 'Home', path: '/' },
+        { name: 'Contact Us', path: '/contact-us' },
+      ],
     });
     // Pre-fill details remembered from an earlier enquiry (browser only, after hydration).
     afterNextRender(() => {
